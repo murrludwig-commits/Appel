@@ -1,0 +1,99 @@
+/** Zentrales Datenmodell. Alles hier ist reines JSON und damit direkt speicherbar. */
+export type Cat = 'phone' | 'tablet' | 'laptop' | 'desktop' | 'watch' | 'headset' | 'headphones' | 'speaker' | 'accessory';
+export type Kind = 'chip' | 'display' | 'camera' | 'battery' | 'memory' | 'storage' | 'cooling' | 'speaker' | 'mic' | 'radio' | 'sensors' | 'ports' | 'controls';
+export type Dim = 'perf' | 'ai' | 'display' | 'camera' | 'battery' | 'audio' | 'design' | 'software' | 'build' | 'connect';
+export type Dept = 'exec' | 'rnd' | 'hw' | 'sw' | 'prod' | 'qc' | 'mkt' | 'sales' | 'service' | 'fin' | 'hr' | 'log';
+export type Param = number | string | boolean;
+export type Params = Record<string, Param>;
+export type Scores = Record<Dim, number>;
+
+export interface ComponentDesign {
+  id: string; name: string; kind: Kind; params: Params; origin: 'supplier' | 'own';
+  status: 'dev' | 'ready'; work: number; done: number; day: number; tier?: number;
+}
+export interface XY { x: number; y: number }
+export interface ProductSpec {
+  cat: Cat; tier: string; parts: Partial<Record<Kind, string>>;
+  diag: number; ratio: number; wh: number; ram: number; stor: number; storOptions: number[];
+  w: number; h: number; d: number; corner: number; edge: number;
+  frame: string; back: string; colors: string[];
+  cam: { x: number; y: number; style: string }; notch: string; portSide: string;
+  layout: Partial<Record<Kind, XY>>; build: number; ip: number; osId: string; strap?: string;
+}
+export type ProductStatus = 'draft' | 'dev' | 'ready' | 'announced' | 'live' | 'retired';
+export interface Review { day: number; name: string; stars: number; text: string; market: string }
+export interface Product {
+  id: string; name: string; model: string; line: string; gen: number; desc: string; special: boolean; limit: number;
+  spec: ProductSpec; status: ProductStatus; price: number; prices: Record<string, number>;
+  work: number; done: number; testing: number; createdDay: number; readyDay: number; releaseDay: number;
+  hype: number; preorders: Record<string, number>; waitlist: Record<string, number>;
+  sold: number; soldBy: Record<string, number>; revenue: number; soldDays: number[];
+  returns: number; defect: number; rating: number; ratings: number; reviews: Review[];
+  active: number; favorite: boolean; parent?: string; discount: number;
+}
+export interface Employee {
+  id: string; name: string; dept: Dept; skill: number; exp: number; salary: number; sat: number; hours: number;
+  level: number; trait: string; talent: string; hired: number; lead: boolean; training: number; perf: number;
+}
+export interface Applicant extends Employee { interviewed: boolean; expires: number; ask: number }
+export interface DeptState { budget: number; target: number }
+export interface Line { id: string; name: string; type: string; condition: number; productId: string | null; targetStock: number; retool: number; made: number; today: number; on: boolean }
+export interface Factory { id: string; name: string; market: string; halls: number; lines: Line[]; workers: number; qc: number; maint: number; wage: number; ready: number; made: number; scrap: number; spend: number; auto: boolean }
+export interface CmOrder { id: string; cm: string; productId: string; qty: number; eta: number; unit: number }
+export interface Shipment { id: string; day: number; productId: string; market: string; qty: number; eta: number; state: 'queue' | 'transit' | 'done'; own?: boolean }
+export interface Loan { id: string; amount: number; left: number; rate: number; monthly: number; day: number }
+export interface MonthRow { m: number; label: string; by: Record<string, number>; revenue: number; profit: number; cash: number; value: number; units: number; share: number }
+export interface Ticket { id: string; day: number; kind: 'defekt' | 'rueckgabe' | 'beschwerde' | 'beratung' | 'bestellung'; name: string; productId: string; text: string; market: string; warranty: boolean }
+export interface Campaign { id: string; name: string; channel: string; productId: string | null; segs: string[]; markets: string[]; daily: number; start: number; end: number; spent: number; reach: number; sales: number; creative: number; aware: number }
+export interface Shop { market: string; name: string; size: number; open: number; sales: number; revenue: number }
+export interface CompProduct { id: string; cat: Cat; name: string; gen: number; tier: string; price: number; cost: number; scores: Scores; day: number; sold: number; soldDays: number }
+export interface Competitor {
+  id: string; name: string; color: string; strategy: string; cash: number; brand: number; tech: Partial<Record<Cat, number>>;
+  focus: Dim; products: CompProduct[]; markets: string[]; alive: boolean; mktBudget: number; rndShare: number;
+  revenue30: number; profit30: number; log: { day: number; text: string }[]; staff: number; acc: { rev: number; cost: number }; gens: Record<string, number>;
+}
+export interface OsVersion {
+  id: string; ver: string; features: string[]; channel: 'beta' | 'stable'; status: 'dev' | 'live' | 'old';
+  work: number; done: number; bugs: number; found: number; day: number; kind: 'major' | 'minor' | 'patch'; note: string;
+}
+export interface OsDesign { accent: string; wall: string; icon: string; grid: number; font: number; glass: number; anim: string; widgets: string[]; controls: string[]; dark: boolean }
+export interface OperatingSystem { id: string; name: string; platform: string; design: OsDesign; versions: OsVersion[]; live: string | null; crashes: number; security: number; privacy: number }
+export interface AppBlock { id: string; type: string; label: string; value: string }
+export interface AppDef { id: string; name: string; icon: string; color: string; ver: number; blocks: AppBlock[]; script: string; status: 'draft' | 'dev' | 'live'; work: number; done: number; users: number; rating: number; price: number; dirty: boolean }
+export interface CustomResearch { id: string; name: string; branch: string; ambition: number; budget: number; work: number; done: number; day: number }
+export interface Patent { id: string; name: string; branch: string; dim: Dim | 'cost' | 'defect'; value: number; day: number }
+export interface Person {
+  id: number; name: string; seg: string; market: string; income: number; w: Partial<Scores>; price: number; brand: number; fav: string | null;
+  owned: { p: string; day: number; sat: number }[]; visits: number; look: number; age: number; mood: number;
+}
+export interface Visit { id: number; hour: number; person: number; name: string; look: number; look2: number; path: string[]; decision: 'kauf' | 'beratung' | 'nein' | 'warteliste'; productId: string | null; reason: string; pending: boolean; budget: number; wants: Dim }
+export interface Furniture { id: string; type: string; x: number; z: number; rot: number; floor: number; products: (string | null)[] }
+export interface StoreState {
+  name: string; floors: number; size: number; furniture: Furniture[]; mats: { floor: string; wall: string; accent: string }; light: string;
+  open: [number, number]; staff: number; visitsToday: number; buysToday: number; visits: Visit[]; hist: { v: number; b: number; r: number }[]; seq: number; revToday: number;
+}
+export interface GameEvent { id: string; key: string; title: string; text: string; from: number; to: number; demand?: number; cat?: Cat; kind?: Kind; kindPrice?: number; market?: string; ship?: number; dim?: Dim }
+export interface Note { id: number; day: number; level: 'info' | 'good' | 'warn' | 'bad'; area: string; text: string; read: boolean }
+export interface Bundle { id: string; name: string; items: string[]; pct: number; on: boolean; sold: number }
+export interface ShopOrder { id: string; day: number; productId: string; color: string; stor: number; price: number; status: 'bezahlt' | 'versandt' | 'geliefert' | 'retour' | 'vorbestellt' }
+export type AutoMode = 'off' | 'suggest' | 'auto';
+
+export interface GameState {
+  v: number; id: string; company: string; founder: string; logo: string; color: string; seed: number; rng: number;
+  hour: number; speed: number; paused: boolean; difficulty: string; nextId: number;
+  cash: number; assets: number; invValue: number; ledger: Record<string, number>; months: MonthRow[]; cashDays: number[]; revDays: number[];
+  loans: Loan[]; equity: number; taxLoss: number; quarterProfit: number; overdraftDays: number; bankrupt: boolean;
+  tech: string[]; research: { active: string | null; done: number; queue: string[] }; custom: CustomResearch[]; patents: Patent[]; branch: Record<string, number>;
+  components: ComponentDesign[]; products: Product[]; stock: Record<string, number>; unitCost: Record<string, number>;
+  staff: Employee[]; applicants: Applicant[]; depts: Record<Dept, DeptState>;
+  factories: Factory[]; cm: CmOrder[]; supply: Record<Kind, { price: number; avail: number; buffer: number }>; bufferDays: number;
+  shipments: Shipment[]; warehouses: string[]; shipLevel: string;
+  markets: Record<string, { open: boolean; aware: number; local: boolean; fx: number; rep: number; units: number; revenue: number }>;
+  shops: Shop[]; comps: Competitor[]; econ: { idx: number; phase: string; until: number; growth: number }; trends: Partial<Scores>;
+  events: GameEvent[]; campaigns: Campaign[]; rep: number; shares: Partial<Record<Cat, { me: number; by: Record<string, number>; units: number }>>; shareHist: number[];
+  os: OperatingSystem[]; services: Record<string, number>; serviceDev: { id: string; work: number; done: number } | null; apps: AppDef[]; thirdApps: number;
+  tickets: Ticket[]; backlog: number; ticketStats: { solved: number; wait: number; sat: number }; policy: { warranty: number; goodwill: number }; spares: number;
+  people: Person[]; store: StoreState; bundles: Bundle[]; myOrders: ShopOrder[]; wish: string[];
+  auto: Record<string, AutoMode>; notes: Note[]; keynotes: { day: number; productId: string; score: number }[]; feedback: Record<string, Partial<Scores>>;
+  stats: { units: number; revenue: number; customers: number; day0: number };
+}
