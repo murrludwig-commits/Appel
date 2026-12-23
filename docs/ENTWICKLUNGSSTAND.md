@@ -42,3 +42,7 @@
 2. Hochwertige Figuren und Materialien als Modelldateien einbinden.
 3. Optional ein Sprachmodell für den Assistenten anbinden.
 4. Balancing nach echtem Spielfeedback, besonders in späten Jahren.
+
+## In Arbeit: neue Figuren und Materialien
+
+Begonnen, im Spiel noch **nicht aktiv**: `scripts/assets/people.py` baut realistische Figuren aus gemeinfreien MakeHuman-Daten (CC0), `src/three/avatars.ts` bewegt sie. Bis die Modelle geprüft und eingebunden sind, zeigt der Store weiter die einfachen Figuren aus `src/three/people.ts`.

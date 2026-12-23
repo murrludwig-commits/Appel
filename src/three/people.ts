@@ -11,7 +11,8 @@ function torso(sh: number, wa: number, hi: number, low = 1): THREE.BufferGeometr
 function hairLong(): THREE.BufferGeometry { return new THREE.SphereGeometry(0.116, 22, 18, 0.35 + Math.PI / 2, 5.55, 0, 2.5).scale(0.98, 1.42, 1.02).translate(0, -0.035, -0.008); }
 function mouth(k: number): THREE.BufferGeometry { return new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(-0.024, 0.008 * k, 0), new THREE.Vector3(0, -0.014 * k, 0.006), new THREE.Vector3(0.024, 0.008 * k, 0)), 8, 0.0036, 6); }
 function glasses(): THREE.BufferGeometry { return new THREE.TorusGeometry(0.026, 0.0028, 6, 20); }
-export interface Human { root: THREE.Group; walk: number; set(o: { speed: number; t: number; look?: number; reach?: number; phone?: boolean; mood?: number; nod?: number }): void; dispose(): void; height: number }
+export interface Pose { speed: number; t: number; look?: number; reach?: number; phone?: boolean; mood?: number; nod?: number }
+export interface Human { root: THREE.Group; walk: number; set(o: Pose): void; dispose(): void; height: number }
 export function makeHuman(seed: number, age = 35, staff = '', shadows = true): Human {
   const n = (k: number) => Math.floor((seed * 2654435761 + k * 40503) % 1000003); const root = new THREE.Group(), fem = n(1) % 2 === 0, H = (fem ? 0.94 : 1.0) + (n(2) % 12 - 5) / 100, bulk = 0.92 + (n(3) % 22) / 100; const mats: THREE.Material[] = []; const mat = (c: string, r = 0.8) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: r }); mats.push(m); return m; };
   const skin = mat(P(SKIN, n(4)), 0.55), hair = mat(age > 58 ? P(['#b9b5ae', '#8f8b86', '#d8d5cf'], n(5)) : P(HAIR, n(5)), 0.7), top = mat(staff || P(TOP, n(6))), leg = mat(staff ? '#23262c' : P(LEG, n(7))), shoe = mat(P(SHOE, n(8)), 0.5), dark = mat('#17120f', 0.3), white = mat('#f7f5f1', 0.25), lip = mat(fem ? '#a84f46' : '#8d4b3f', 0.5);
