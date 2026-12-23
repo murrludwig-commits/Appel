@@ -1,5 +1,7 @@
 # Flagship – Tech-Konzern-Simulator
 
+**Direkt spielen:** https://murrludwig-commits.github.io/Appel/ (Spielstände bleiben in deinem Browser)
+
 Eine Unternehmenssimulation im Browser. Du gründest einen Technikkonzern, entwirfst Geräte aus einzelnen Bauteilen, forschst, produzierst, vermarktest und verkaufst sie in deinem eigenen, begehbaren 3D-Flagship-Store. Alle anderen Bereiche steuerst du über eine Verwaltungsoberfläche.
 
 ## Starten
