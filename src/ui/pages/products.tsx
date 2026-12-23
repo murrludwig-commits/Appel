@@ -6,6 +6,7 @@ import { dayOf, deptOut, fmtDate, isFree, money, num, priceIn, product, showsMon
 import { feedbackAdvice } from '../../sim/assistant.ts';
 import { app, useGame } from '../../app/store.ts';
 import { ChipStudio, DesignStage } from './studio.tsx';
+import { AskAi } from '../AiDock.tsx';
 import { frontSize } from '../../three/device.ts';
 import { Thumb, Viewer } from '../../three/Viewer.tsx';
 import { Btn, Check, Confirm, Dial, Empty, HBar, LineChart, Meter, Modal, Num, Page, Panel, Range, Select, Spark, Star, Stat, Table, Tabs, Tag, Text, act, pct } from '../kit.tsx';
@@ -26,7 +27,7 @@ export function Products() {
 /** Übersicht ohne Zahlen: neues Gerät wählen oder an einem weiterarbeiten. */
 function Gallery() {
   const s = useGame(), make = (c: Cat) => { const r = act('createProduct', c, 'Standard', '', ''); if (r.id) app.go('products', r.id); }, l = [...s.products].reverse();
-  return <Page title="Meine Geräte" actions={l.length > 1 && <Btn onClick={() => app.go('compare')}>Vergleichen</Btn>}><Panel title="Neues Gerät entwerfen"><div class="row">{CAT_KEYS.map(c => <Btn key={c} onClick={() => make(c)}>{CATS[c].name}</Btn>)}</div></Panel>
+  return <Page title="Meine Geräte" actions={l.length > 1 && <Btn onClick={() => app.go('compare')}>Vergleichen</Btn>}><AskAi ph="Beschreib dein Traumgerät, die KI entwirft es" /><Panel title="Neues Gerät entwerfen"><div class="row">{CAT_KEYS.map(c => <Btn key={c} onClick={() => make(c)}>{CATS[c].name}</Btn>)}</div></Panel>
     {l.length ? <div class="cards">{l.map(p => <button type="button" class="card" key={p.id} onClick={() => app.go('products', p.id)}><Thumb spec={p.spec} color={p.spec.colors[0]} name={p.name} h={190} /><b>{p.name}</b><span class="dim small">{CATS[p.spec.cat].diag && p.spec.cat !== 'headset' ? `${p.spec.diag.toFixed(1).replace('.', ',')} Zoll · ` : ''}{p.status === 'live' ? 'Fertig, im Store' : p.status === 'retired' ? 'Fertig, nicht im Store' : 'Entwurf'}</span></button>)}</div> : <Panel><Empty>Wähle oben eine Geräteart. Danach bestimmst du Form, Farbe, Bauteile und Innenleben.</Empty></Panel>}</Page>;
 }
 function NewProduct({ onClose }: { onClose: () => void }) {

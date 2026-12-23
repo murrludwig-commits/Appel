@@ -8,6 +8,7 @@
 - **Kameras und Display:** Direkt am Gerät einstellbar: bis neun Objektive mit Anordnung, Größe und Hauptobjektiv, bis vier Frontkameras als Punktloch, Pille, Kerbe oder Tropfen, dazu alle technischen Werte. Dabei entsteht automatisch ein eigenes Bauteil.
 - **Sparsam:** Die 3D-Ansichten im Studio zeichnen nur bei Bewegung.
 - **Software-Studio:** Stil, Hintergrund (auch gezeichnet), Startseite, Apps und Funktionen werden direkt an der Vorschau gestaltet. Vorschau und 3D-Gerät nutzen dieselbe Zeichnung (`homeLayout`, `drawScreen` in `src/three/screen.ts`). Das System belegt mit allen Funktionen unter 3 GB Arbeitsspeicher. Die System-Apps sind kleine Nachbildungen, Anrufe und Aufnahmen sind nur gespielt.
+- **KI:** Im Claude-Artefakt fragt der KI-Designer Claude über das Konto der Person (`src/app/ai.ts`, `src/ui/AiDock.tsx`). Die Antwort ist JSON, wird auf erlaubte Felder und Grenzen geprüft und über die normalen Aktionen ausgeführt. Löschen ist nicht möglich, der letzte Schritt lässt sich zurücknehmen. Ohne Claude (etwa GitHub Pages) bleibt der Assistent im Handysystem regelbasiert.
 - **Bedienung:** Beim Ändern bleiben Blickwinkel und Zoom erhalten, die 3D-Ansicht bleibt neben den Reglern stehen.
 - **Store-Leistung:** Feste Teile werden zusammengefasst, Schatten nur bei Bedarf berechnet, die Auflösung passt sich laufend an. In der Testumgebung ohne Grafikkarte sank die Zahl der Zeichenaufrufe von rund 500 auf 45 bis 55.
 
