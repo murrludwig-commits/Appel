@@ -73,3 +73,16 @@ export function block(w: number, h: number, d: number, corners: number[], cs: Co
 }
 /** Ebene Fläche mit denselben Ecken, für Displays. */
 export function pane(w: number, h: number, corners: number[], cs: CornerStyle): THREE.BufferGeometry { const [tl, tr, br, bl] = corners as [number, number, number, number], g = new THREE.ShapeGeometry(new THREE.Shape(ring(w, h, [tr, tl, bl, br], cs, 10).filter((a, i, l) => { const b = l[(i + 1) % l.length]!; return Math.hypot(a.x - b.x, a.y - b.y) > 1e-4; }).map(a => new THREE.Vector2(a.x, a.y)))), p = g.attributes.position!, u = g.attributes.uv!; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5); return g; }
+/** Wölbung eines Wasserfall-Displays in mm */
+export const fallR = (w: number, h: number, D: number): number => Math.min(D, w * 0.2, h * 0.2);
+/** Randloses Glas: vorn eben, an allen Seiten und Ecken gewölbt und dann senkrecht nach unten. Oberseite liegt bei z = 0. */
+export function fallGlass(w: number, h: number, D: number, corners: number[], seg = 8): THREE.BufferGeometry {
+  const R = fallR(w, h, D), a = w / 2 - R, b = h / 2 - R, [tl, tr, br, bl] = corners.map(c => Math.max(0.05, Math.min(c - R, a, b))) as [number, number, number, number], O: [number, number, number, number][] = [], m = Math.max(5, seg), n = m + 6;
+  for (const [sx, sy, c, t0] of [[1, 1, tr, 0], [-1, 1, tl, 1], [-1, -1, bl, 2], [1, -1, br, 3]] as const) for (let i = 0; i <= n; i++) { const t = (t0 + i / n) * Math.PI / 2, x = Math.cos(t), y = Math.sin(t); O.push([sx * (a - c) + c * x, sy * (b - c) + c * y, x, y]); }
+  const N = O.length, P: number[] = [0, 0, 0], Q: number[] = [0, 0, 1], U: number[] = [0.5, 0.5], I: number[] = [], rows: [number, number, number, number, number][] = [], arc = R * Math.PI / 2, all = arc + Math.max(0, D - R), M = 0.012;
+  for (let i = 0; i <= m; i++) { const t = Math.PI / 2 * i / m; rows.push([R * Math.sin(t), R * Math.cos(t) - R, Math.sin(t), Math.cos(t), R * t / all]); } if (D > R + 0.01) rows.push([R, -D, 1, 0, 1]);
+  /* Das Bild liegt auf der ebenen Fläche, nur der Hintergrund fließt über die Kanten */
+  for (const [e, z, s, c, t] of rows) for (const [x, y, u, v] of O) { P.push(x + u * e, y + v * e, z); Q.push(u * s, v * s, c); U.push(M + (x + a) / (2 * a) * (1 - 2 * M) + u * t * M, M + (y + b) / (2 * b) * (1 - 2 * M) + v * t * M); }
+  for (let i = 0; i < N; i++) { const j = (i + 1) % N; I.push(0, 1 + i, 1 + j); for (let r = 0; r < rows.length - 1; r++) { const p = 1 + r * N + i, q = 1 + r * N + j; I.push(p, p + N, q + N, p, q + N, q); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
+}

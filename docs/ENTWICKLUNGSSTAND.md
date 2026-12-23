@@ -35,9 +35,17 @@
 | Online-Store | Konfigurator, Wunschliste, Vorbestellung, Bestellstatus, Rückgabe, Beratung, 5 Sprachen |
 | Service | Anfragen, Reparaturen, Garantie, Kulanz, Ersatzteile |
 
+## Zerlegen, Extras und Bedienung in der Luft
+
+- **Zerlegen:** Jedes Bauteil lässt sich einzeln ansehen und hat ein eigenes Feld mit Einstellungen (`Viewer.tsx`: `open`, `part`; `products.tsx`: `PartPanel`).
+- **Mitwachsendes Gehäuse:** `growCase` in `engineering.ts` vergrößert Breite, Höhe und Tiefe, bis Display und Teile passen. `coolDown` baut Kühlung ein, bis der Chip nicht mehr drosselt.
+- **Wasserfall-Display:** `fallGlass` in `geo.ts`, einstellbar über `wrap` und `fall`.
+- **Extras je Geräteart:** `gear.ts`.
+- **Hologramm:** spiegelt ein anderes Gerät. Tracking-Kamera und Smart-Ring sind eigene Geräte und für die Bedienung nötig (`AirControl.tsx`). Die Hand folgt Maus, Finger oder Stift; echte Handerkennung über eine Webcam gibt es nicht.
+
 ## Geprüft
 
-- 24 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
+- 64 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
 - Browsertests in Chromium: alle Seiten am Desktop, zwölf Ansichten im Handyformat, vollständiger Spielablauf mit Konto, Export und Import.
 - Der Browsertest lief mit Software-Rendering. **Bildraten auf echten Grafikkarten, Handys und Tablets sind nicht gemessen**, ebenso andere Browser.
 
