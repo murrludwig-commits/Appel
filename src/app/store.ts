@@ -28,6 +28,7 @@ class App {
     if (this.dirty && now - this.n > 260) { this.n = now; this.dirty = false; this.emit(); } if (now - this.savedAt > 30000 && !g.paused) { this.savedAt = now; void this.save(); }
   }
   act<K extends ActionName>(fn: K, ...args: Parameters<(typeof A)[K]> extends [GameState, ...infer R] ? R : never): Res { if (!this.game) return { ok: false, msg: '' }; const r = run(this.game, fn, args as unknown[]); if (r.msg && r.msg !== 'Gespeichert.' && r.msg !== 'Linie aktualisiert.') this.toast(r.msg, r.ok); else if (!r.ok) this.toast(r.msg, false); this.emit(); return r; }
+  /** Wie act, aber ohne Meldung. Für Regler, die laufend Werte ändern. */ quiet<K extends ActionName>(fn: K, ...args: unknown[]): Res { if (!this.game) return { ok: false, msg: '' }; const r = run(this.game, fn, args); if (!r.ok) this.toast(r.msg, false); this.emit(); return r; }
   exec(c: { fn: ActionName; args: unknown[] }): Res { const r = run(this.game!, c.fn, c.args); this.toast(r.msg, r.ok); this.emit(); return r; }
   /** Merkt sich dauerhaft, auf welchem Serverstand der lokale Spielstand aufbaut. */
   setRev(id: string, rev: number): void { this.cloudRev[id] = rev; try { localStorage.setItem('flagship:rev', JSON.stringify(this.cloudRev)); } catch { /* dann fragt die App beim nächsten Start einmal nach */ } }

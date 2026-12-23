@@ -22,7 +22,7 @@ export interface ProductSpec {
   diag: number; ratio: number; wh: number; ram: number; stor: number; storOptions: number[];
   w: number; h: number; d: number; corner: number; edge: number;
   frame: string; back: string; colors: string[];
-  cam: { x: number; y: number; style: string }; notch: string; portSide: string;
+  cam: { x: number; y: number; style: string; /** Größe der Objektive, Abstand, Hauptobjektiv, jeweils als Faktor */ s?: number; gap?: number; big?: number; flash?: boolean }; notch: string; /** Frontkamera: Anzahl, seitliche Lage (-1 bis 1), Breite, Höhe und Abstand zum oberen Displayrand in mm */ front?: { n?: number; x?: number; w?: number; h?: number; y?: number }; portSide: string;
   layout: Partial<Record<Kind, XY>>; build: number; ip: number; osId: string; strap?: string; art?: Stroke[]; /** Selbst gezeichneter Umriss, x und y im Wechsel von -0,5 bis 0,5 */ outline?: number[]; /** Eckenform und Kantenform; ohne Angabe weich gerundet */ cstyle?: 'round' | 'soft' | 'chamfer' | 'sharp'; estyle?: 'round' | 'chamfer' | 'flat'; /** Kantenmaß in mm */ bevel?: number; /** Eckenmaße einzeln: oben links, oben rechts, unten rechts, unten links */ corners?: number[]; /** Kamerahöhe in mm */ bump?: number;
 }
 export type ProductStatus = 'draft' | 'dev' | 'ready' | 'announced' | 'live' | 'retired';

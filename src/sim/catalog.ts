@@ -110,7 +110,7 @@ export const CATS: Record<Cat, CatDef> = {
     diag: [4.7, 7.6], ratio: 2.16, wh: [8, 32], ram: [4, 6, 8, 12, 16, 24], stor: [64, 128, 256, 512, 1024, 2048], w: [60, 90], h: [120, 180], d: [5, 14],
     ref: { perf: 100, life: 17, price: 620, ppi: 440, watt: 5, duty: 0.022, vol: 0.62, cool: 8, weight: 195 },
     weights: { perf: 14, ai: 8, display: 15, camera: 19, battery: 14, audio: 3, design: 10, software: 10, build: 4, connect: 3 }, units: 1150, growth: 0.015, season: 0.35, assembly: 9, minutes: 1, work: 230, platform: 'mobile',
-    def: { diag: 6.2, wh: 16, ram: 8, stor: 128, w: 72, h: 149, d: 8.2, corner: 9, edge: 0.5, tiers: { chip: 1, display: 1, camera: 1, battery: 1, memory: 1, storage: 0, speaker: 0, mic: 0, radio: 1, ports: 0, controls: 1, cooling: 0, sensors: 1 } } },
+    def: { diag: 6.3, wh: 16, ram: 8, stor: 128, w: 71.5, h: 149.5, d: 8, corner: 10, edge: 0.5, tiers: { chip: 1, display: 1, camera: 1, battery: 1, memory: 1, storage: 0, speaker: 0, mic: 0, radio: 1, ports: 0, controls: 1, cooling: 0, sensors: 1 } } },
   tablet: { name: 'Tablet', plural: 'Tablets', tech: 'cat_tablet', req: ['chip', 'display', 'battery', 'memory', 'storage', 'speaker', 'mic', 'radio', 'ports', 'controls'], opt: ['camera', 'cooling', 'sensors'],
     diag: [7, 15], ratio: 1.42, wh: [18, 60], ram: [4, 6, 8, 12, 16, 24], stor: [64, 128, 256, 512, 1024, 2048], w: [120, 260], h: [180, 330], d: [4.5, 12],
     ref: { perf: 110, life: 12, price: 520, ppi: 260, watt: 10, duty: 0.05, vol: 0.55, cool: 9, weight: 480 },
