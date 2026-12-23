@@ -105,14 +105,18 @@ export function partStats(c: ComponentDesign): CompStats {
 export function componentWork(kind: Kind, p: Params): number { return Math.round(28 + Math.pow(evalComponent(kind, p).complexity, 1.6) * (kind === 'chip' ? 70 : 34)); }
 
 /* ---------- Software eines Produkts ---------- */
+export const MEM: Record<string, { name: string; k: number; text: string }> = { lean: { name: 'Sparsam', k: 0.75, text: 'Schließt Apps im Hintergrund früher. Schont Akku und Speicher.' }, norm: { name: 'Ausgewogen', k: 1, text: 'Guter Mittelweg für die meisten Geräte.' }, fast: { name: 'Schnell', k: 1.3, text: 'Hält mehr bereit. Apps öffnen sofort, braucht mehr Speicher.' } };
+/** Dauerhaft belegter Arbeitsspeicher in GB. */
+export const osRam = (platform: string, features: string[], mem = 'norm'): number => ((PLATFORMS[platform]?.ram ?? 0) + features.reduce((a, f) => a + (FEATURE[f]?.ram ?? 0), 0)) * (MEM[mem]?.k ?? 1);
+export const memText = (gb: number): string => gb < 0.995 ? `${Math.round(gb * 1000 / 5) * 5} MB` : `${gb.toFixed(1).replace('.', ',')} GB`;
 export function osInfo(s: GameState, spec: ProductSpec): { name: string; score: number; ai: number; ram: number; drain: number; bugs: number; own: boolean; fee: number; wrong: boolean } {
   const ref = CATS[spec.cat]; const pf = ref.platform;
   const eco = Object.values(s.services).reduce((a, b) => a + b, 0) * 1.6 + Math.min(14, Math.log10(1 + s.thirdApps + s.apps.filter(a => a.status === 'live').length * 40) * 3.2);
   if (pf === 'none') return { name: 'Keine Software', score: 60, ai: 0, ram: 0, drain: 0, bugs: 0, own: false, fee: 0, wrong: false };
   const os = s.os.find(o => o.id === spec.osId), v = os?.versions.find(x => x.id === os.live);
   if (!os || !v) return { name: 'OpenCore (lizenziert)', score: 56 + eco * 0.4, ai: 6, ram: PLATFORMS[pf]!.ram, drain: 2, bugs: 6, own: false, fee: ref.ref.price * 0.014, wrong: !!spec.osId };
-  let score = 46, ai = 0, ram = PLATFORMS[pf]!.ram, drain = 0;
-  for (const f of v.features) { const d = FEATURE[f]; if (d) { score += d.score; ai += d.ai; ram += d.ram; drain += d.drain; } }
+  let score = 46, ai = 0, drain = 0; const mem = os.design.mem ?? 'norm', ram = osRam(pf, v.features, mem); if (mem === 'fast') { score += 2; drain += 0.8; } else if (mem === 'lean') { score -= 1; drain -= 0.8; }
+  for (const f of v.features) { const d = FEATURE[f]; if (d) { score += d.score; ai += d.ai; drain += d.drain; } }
   const d = os.design; score += clamp(3 - Math.abs(d.font - 1) * 6 - Math.max(0, d.glass - 0.8) * 5, -3, 3) + Math.min(3, d.widgets.length); if (d.anim === 'fluid') drain += 0.8;
   score += eco - v.bugs * 0.55;
   return { name: `${os.name} ${v.ver}`, score: Math.max(12, score), ai, ram, drain, bugs: v.bugs, own: true, fee: 0, wrong: os.platform !== pf };
@@ -163,7 +167,7 @@ export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = f
   const scr = C.diag ? screenSize(sp) : { w: 0, h: 0, area: 0 }; const inst = (a: number, b: number) => Math.min(a, b);
   const patent = (k: string) => s.patents.reduce((a, p) => a + (p.dim === k ? p.value : 0), 0);
   const os = osInfo(s, sp); if (os.wrong) issues.push({ level: 'error', text: 'Das gewählte Betriebssystem passt nicht zu dieser Gerätekategorie oder ist noch nicht veröffentlicht.' });
-  if (C.ram[0]! > 0 && os.ram > sp.ram) issues.push({ level: 'warn', text: `Das System belegt ${os.ram.toFixed(1).replace('.', ',')} GB RAM, eingebaut sind ${sp.ram} GB. Das Gerät ruckelt.` });
+  if (C.ram[0]! > 0 && os.ram > sp.ram) issues.push({ level: 'warn', text: `Das System belegt ${memText(os.ram)} Arbeitsspeicher, eingebaut sind ${sp.ram} GB. Das Gerät ruckelt.` });
 
   /* Kosten */
   const cost = (k: Kind, c: number, lbl?: string) => { const v = c * (s.supply[k]?.price ?? 1); bom.push({ label: lbl ?? KINDS[k], cost: v }); return v; };
@@ -201,7 +205,7 @@ export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = f
   const peakW = (st.chip?.power ?? 0) * (1 + 0); const cap = R.cool * (1 + (st.cooling?.x.cap ?? 0) * coolPos) * Math.pow(sp.w * sp.h / (C.def.w * C.def.h), 0.5) * (0.85 + 0.15 * (mb.metal + mf.metal));
   const ratio = st.chip ? peakW * near / cap : 0; const throttle = ratio > 1 ? Math.pow(1 / ratio, 0.45) : 1; const temp = 27 + 14 * Math.min(1.9, ratio);
   if (temp > 47) issues.push({ level: 'warn', text: `Bis zu ${temp.toFixed(0)} °C unter Last. Der Prozessor drosselt auf ${Math.round(throttle * 100)} %.` });
-  const memF = C.ram[0]! > 0 ? clamp(Math.pow(sp.ram / Math.max(1, os.ram * 2.6), 0.18), 0.55, 1.1) * Math.pow(st.memory?.x.speed ?? 1, 0.4) * Math.pow(st.storage?.x.speed ?? 1, 0.25) : 1;
+  const memF = C.ram[0]! > 0 ? clamp(Math.pow(sp.ram / Math.max(1, os.ram * 6.2), 0.18), 0.55, 1.1) * Math.pow(st.memory?.x.speed ?? 1, 0.4) * Math.pow(st.storage?.x.speed ?? 1, 0.25) : 1;
   const raw = (st.chip?.score ?? R.perf * 0.6) * (0.35 + 0.65 * throttle) * memF; const f = (v: number, r: number, e: number) => 100 * Math.pow(Math.max(0.001, v / r), e);
   /* Akku */
   const drain = Math.max(0.004, ((st.chip?.power ?? 0) * R.duty + scr.area * (st.display?.power ?? 0) * (DISP_DUTY[sp.cat] ?? 0) + BASE_W[sp.cat] + (st.radio && sp.cat === 'phone' ? st.radio.power : 0) + (st.mic?.power ?? 0) * (sp.cat === 'headphones' ? 1.6 : 0.3) + (st.speaker && (sp.cat === 'speaker' || sp.cat === 'headphones') ? st.speaker.x.watt! * (sp.cat === 'speaker' ? 0.09 : 0.002) : 0)) * (1 + os.drain / 100));

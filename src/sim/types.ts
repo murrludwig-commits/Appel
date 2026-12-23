@@ -59,12 +59,17 @@ export interface Competitor {
 }
 export interface OsVersion {
   id: string; ver: string; features: string[]; channel: 'beta' | 'stable'; status: 'dev' | 'live' | 'old';
-  work: number; done: number; bugs: number; found: number; day: number; kind: 'major' | 'minor' | 'patch'; note: string;
+  work: number; done: number; bugs: number; found: number; day: number; kind: 'major' | 'minor' | 'patch'; note: string; design?: OsDesign
 }
-export interface OsDesign { accent: string; wall: string; icon: string; grid: number; font: number; glass: number; anim: string; widgets: string[]; controls: string[]; dark: boolean }
+export interface OsDesign { accent: string; wall: string; icon: string; grid: number; font: number; glass: number; anim: string; widgets: string[]; controls: string[]; dark: boolean;
+  /** Eigene Farben, Muster und Zeichnung des Hintergrunds */ bg?: [string, string, string]; style?: string; ink?: Ink[];
+  /** Aussehen der Symbole und der Uhr */ look?: string; size?: number; names?: boolean; clock?: string; round?: number; dock?: number;
+  /** Reihenfolge, ausgeblendete und angepasste Apps */ order?: string[]; hide?: string[]; own?: Record<string, { n?: string; c?: string; g?: number }>; mem?: string }
+/** Strich auf dem Hintergrund, Punkte von 0 bis 1 */
+export interface Ink { c: string; w: number; p: number[] }
 export interface OperatingSystem { id: string; name: string; platform: string; design: OsDesign; versions: OsVersion[]; live: string | null; crashes: number; security: number; privacy: number }
 export interface AppBlock { id: string; type: string; label: string; value: string }
-export interface AppDef { id: string; name: string; icon: string; color: string; ver: number; blocks: AppBlock[]; script: string; status: 'draft' | 'dev' | 'live'; work: number; done: number; users: number; rating: number; price: number; dirty: boolean }
+export interface AppDef { id: string; name: string; icon: string; color: string; ver: number; blocks: AppBlock[]; script: string; status: 'draft' | 'dev' | 'live'; work: number; done: number; users: number; rating: number; price: number; dirty: boolean; bg?: string }
 export interface CustomResearch { id: string; name: string; branch: string; ambition: number; budget: number; work: number; done: number; day: number }
 export interface Patent { id: string; name: string; branch: string; dim: Dim | 'cost' | 'defect'; value: number; day: number }
 export interface Person {
