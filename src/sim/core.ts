@@ -32,7 +32,13 @@ export const deptStaff = (s: GameState, d: Dept) => s.staff.filter(e => e.dept =
 export function budgetFactor(s: GameState, d: Dept): number { const pay = s.staff.reduce((a, e) => a + (e.dept === d ? e.salary : 0), 0); return clamp(0.8 + 0.3 * Math.log2(1 + (s.depts[d].budget) / (pay * 0.5 + 4000)), 0.8, 2.2); }
 function rawOut(s: GameState, d: Dept): number { let o = 0, lead = 0; for (const e of s.staff) if (e.dept === d) { o += empOutput(e); if (e.lead) lead = Math.max(lead, e.skill); } return o * (1 + lead / 700) * budgetFactor(s, d); }
 /** Tagesleistung einer Abteilung. 1 ≈ eine eingearbeitete Fachkraft. */
-export function deptOut(s: GameState, d: Dept): number { return d === 'exec' ? rawOut(s, d) : rawOut(s, d) * (1 + Math.min(0.3, rawOut(s, 'exec') * 0.05)); }
+const outCache = new WeakMap<GameState, { k: string; v: Partial<Record<Dept, number>> }>();
+export function deptOut(s: GameState, d: Dept): number {
+  const k = `${Math.floor(s.hour)}|${s.staff.length}`; let c = outCache.get(s); if (!c || c.k !== k) { c = { k, v: {} }; outCache.set(s, c); } return c.v[d] ??= computeOut(s, d);
+}
+/** Nach Personaländerungen innerhalb derselben Stunde aufrufen. */
+export const resetOut = (s: GameState) => { outCache.delete(s); };
+function computeOut(s: GameState, d: Dept): number { return d === 'exec' ? rawOut(s, d) : rawOut(s, d) * (1 + Math.min(0.3, rawOut(s, 'exec') * 0.05)); }
 export const levelName = (e: Employee) => LEVELS[e.level] ?? LEVELS[0]!;
 
 export const debt = (s: GameState) => s.loans.reduce((a, l) => a + l.left, 0);

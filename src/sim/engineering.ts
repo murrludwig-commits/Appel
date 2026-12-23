@@ -161,7 +161,7 @@ export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = f
   const scr = C.diag ? screenSize(sp) : { w: 0, h: 0, area: 0 }; const inst = (a: number, b: number) => Math.min(a, b);
   const patent = (k: string) => s.patents.reduce((a, p) => a + (p.dim === k ? p.value : 0), 0);
   const os = osInfo(s, sp); if (os.wrong) issues.push({ level: 'error', text: 'Das gewählte Betriebssystem passt nicht zu dieser Gerätekategorie oder ist noch nicht veröffentlicht.' });
-  if (C.ram[0]! > 0 && os.ram > sp.ram) issues.push({ level: 'warn', text: `Das System belegt ${os.ram.toFixed(1)} GB RAM, eingebaut sind ${sp.ram} GB. Das Gerät ruckelt.` });
+  if (C.ram[0]! > 0 && os.ram > sp.ram) issues.push({ level: 'warn', text: `Das System belegt ${os.ram.toFixed(1).replace('.', ',')} GB RAM, eingebaut sind ${sp.ram} GB. Das Gerät ruckelt.` });
 
   /* Kosten */
   const cost = (k: Kind, c: number, lbl?: string) => { const v = c * (s.supply[k]?.price ?? 1); bom.push({ label: lbl ?? KINDS[k], cost: v }); return v; };
