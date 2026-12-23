@@ -156,7 +156,18 @@ export function screenSize(sp: ProductSpec): { w: number; h: number; area: numbe
   const n = sp.cat === 'headset' ? 2 : 1; return { w: land ? L : S, h: land ? S : L, area: L * S * n / 100 };
 }
 
+/** Bauteile, die mehrfach in ein Gerät passen, solange Platz ist */
+export const MORE: Partial<Record<Kind, string>> = { battery: 'Akkus', chip: 'Chips', cooling: 'Kühlungen', memory: 'Arbeitsspeicher', storage: 'Speicher', speaker: 'Lautsprecher' };
+/** Wie oft ein Bauteil eingebaut ist */
+export const countOf = (sp: ProductSpec, k: Kind): number => sp.parts[k] && MORE[k] && !(k === 'chip' && hasBays(sp.cat)) ? 1 + clamp(Math.round(sp.more?.[k] ?? 0), 0, 49) : 1;
+/** Freier Platz und wie viele weitere Teile je Art noch hineinpassen */
+export function roomOf(s: GameState, sp: ProductSpec): { used: number; avail: number; fits: Partial<Record<Kind, number>>; maxWh: number } {
+  const C = CATS[sp.cat], { used, avail } = evaluate(s, sp).volume, free = avail - used, fits: Partial<Record<Kind, number>> = {}, bat = getPart(s, sp.parts.battery), n = countOf(sp, 'battery');
+  for (const k of Object.keys(MORE) as Kind[]) if (sp.parts[k] && (C.req.includes(k) || C.opt.includes(k)) && !(k === 'chip' && hasBays(sp.cat)) && !(k === 'battery' && !(sp.wh > 0))) { const c = countOf(sp, k), per = evaluate(s, { ...sp, more: { ...sp.more, [k]: c } }).volume.used - used; fits[k] = Math.max(0, Math.min(50 - c, per > 0 ? Math.floor(free / per + 1e-6) : 0)); }
+  return { used, avail, fits, maxWh: bat ? Math.max(0, sp.wh + free * partStats(bat).x.density! / n) : 0 };
+}
 export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = false): Evaluation {
+  const num = Object.fromEntries(KIND_KEYS.map(k => [k, countOf(sp, k)])) as Record<Kind, number>; if (sp.more) sp = { ...sp, wh: sp.wh * num.battery, ram: sp.ram * num.memory, stor: sp.stor * num.storage };
   const C = CATS[sp.cat], R = C.ref, issues: Issue[] = [], bom: { label: string; cost: number }[] = [];
   const st: Partial<Record<Kind, CompStats>> = {}; let complexity = 0, relSum = 0, relN = 0, own = 0;
   for (const k of KIND_KEYS) {
@@ -165,6 +176,9 @@ export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = f
     if (pt && pt.status !== 'ready') issues.push({ level: 'error', text: `${pt.name} ist noch in Entwicklung.` });
     if (pt) { st[k] = partStats(pt); complexity += st[k]!.complexity; relSum += st[k]!.reliability; relN++; if (pt.origin === 'own') own++; }
   }
+  /* Mehrfach eingebaute Teile arbeiten zusammen */
+  for (const k of Object.keys(MORE) as Kind[]) if (st[k] && num[k] > 1) { const a = st[k]!, n = num[k], x = { ...a.x }; for (const q of k === 'chip' ? ['cpu', 'gpu', 'npu', 'area'] : k === 'cooling' ? ['cap', 'vol'] : k === 'speaker' ? ['watt'] : []) x[q] = (x[q] ?? 0) * n; st[k] = { ...a, x, ...(k === 'chip' ? { score: a.score * Math.pow(n, 0.92), power: a.power * n, cost: a.cost * n } : k === 'cooling' || k === 'speaker' ? { cost: a.cost * n, score: a.score * (1 + Math.log2(n) * 0.05) } : {}) }; complexity += a.complexity * 0.4 * (n - 1); }
+  const oneCpu = (st.chip?.x.cpu ?? 0) / num.chip;
   /* Server rechnen mit ihren Einschüben, ein Zusatzchip arbeitet neben dem Hauptchip */
   const rk = hasBays(sp.cat) ? rackOf(s, sp) : null, hs = sp.cat === 'holo' ? holoStats(sp) : null; if (rk) { st.chip = rk.stats; complexity += rk.stats.complexity; issues.push(...rackIssues(rk, sp.cat)); } if (hs) issues.push(...hs.issues);
   if (st.chip && !rk) { const c2 = sp.chip2 ? s.components.find(c => c.id === sp.chip2 && c.kind === 'chip' && c.status === 'ready') : undefined; if (c2) { const a = st.chip, b = partStats(c2), x = { ...a.x }; for (const k of ['cpu', 'gpu', 'npu', 'area']) x[k] = (x[k] ?? 0) + (b.x[k] ?? 0); st.chip = { ...a, score: a.score + b.score, cost: a.cost + b.cost, power: a.power + b.power, x }; complexity += b.complexity * 0.6; } if (!(st.chip.x.cpu! > 0)) issues.push({ level: 'error', text: `Der Chip hat keine Prozessorkerne (${chipRole(getPart(s, sp.parts.chip)!.params) === 'gpu' ? 'nur Grafik' : 'nur KI'}). Bau ihn als Zusatzchip ein oder kombiniere ihn mit einem Leistungschip.` }); }
@@ -188,8 +202,8 @@ export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = f
 
   /* Volumen und Maße */
   const avail = sp.w * sp.h * sp.d / 1000 * R.vol; const small = Math.min(1, avail / 54);
-  const used = (st.battery ? sp.wh / st.battery.x.density! : 0) + scr.area * (sp.cat === 'laptop' ? 0.2 : 0.13) + (st.camera?.x.vol ?? 0) * small + 5 * small + (st.cooling?.x.vol ?? 0) * small * Math.sqrt(R.cool / 8) + (st.speaker ? 0.6 * small + st.speaker.x.watt! * (AUDIO_VOL[sp.cat] ?? 0.12) : 0) + (st.sensors ? 1 * small : 0) + (st.ports?.x.count ?? 0) * 0.4 * small;
-  if (used > avail) issues.push({ level: 'error', text: `Zu wenig Platz: ${used.toFixed(0)} cm³ benötigt, ${avail.toFixed(0)} cm³ verfügbar. Gehäuse vergrößern oder Akku verkleinern.` });
+  const used = (st.battery ? sp.wh / st.battery.x.density! : 0) + scr.area * (sp.cat === 'laptop' ? 0.2 : 0.13) + (st.camera?.x.vol ?? 0) * small + 5 * small + (st.cooling?.x.vol ?? 0) * small * Math.sqrt(R.cool / 8) + (st.speaker ? 0.6 * small + st.speaker.x.watt! * (AUDIO_VOL[sp.cat] ?? 0.12) : 0) + (st.sensors ? 1 * small : 0) + (st.ports?.x.count ?? 0) * 0.4 * small + ((num.chip - 1) * 2.5 + (num.memory - 1) * 0.6 + (num.storage - 1) * 0.6 + (num.speaker - 1) * 0.6) * small;
+  if (used > avail) issues.push({ level: 'error', text: `Zu wenig Platz: ${used.toFixed(0)} cm³ benötigt, ${avail.toFixed(0)} cm³ verfügbar. Mach das Gehäuse größer oder nimm etwas heraus.` });
   if (scr.w > sp.w - 2 && sp.cat !== 'headset') issues.push({ level: 'error', text: `Das Display ist ${scr.w.toFixed(0)} mm breit, das Gehäuse nur ${sp.w} mm.` });
   if (scr.h > sp.h - 2 && sp.cat !== 'headset') issues.push({ level: 'error', text: `Das Display ist ${scr.h.toFixed(0)} mm hoch, das Gehäuse nur ${sp.h} mm.` });
   if (st.cooling?.x.fan && sp.d < 12) issues.push({ level: 'error', text: 'Ein Lüfter braucht mindestens 12 mm Gehäusetiefe.' });
@@ -235,7 +249,7 @@ export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = f
   const px = st.display ? `${Math.round(scr.w / 25.4 * st.display.x.ppi! / 2) * 2} × ${Math.round(scr.h / 25.4 * st.display.x.ppi! / 2) * 2}` : '';
   return {
     scores: z, overall, bom: bom.sort((a, b) => b.cost - a.cost), material, assembly, unit: material + assembly, weight, temp, throttle, peakW, life, drain, defect, complexity, work, issues,
-    bench: { single: Math.round((st.chip && !rk ? st.chip.x.cpu! / Math.pow(Math.max(1, N(getPart(s, sp.parts.chip)?.params.cpu)), 0.62) : 0) * 95), multi: Math.round((st.chip?.x.cpu ?? 0) * 92 * throttle), gpu: Math.round((st.chip?.x.gpu ?? 0) * 120 * throttle), ai: Math.round((st.chip?.x.npu ?? 0) * 88 * throttle), sustained: throttle },
+    bench: { single: Math.round((st.chip && !rk ? oneCpu / Math.pow(Math.max(1, N(getPart(s, sp.parts.chip)?.params.cpu)), 0.62) : 0) * 95), multi: Math.round((st.chip?.x.cpu ?? 0) * 92 * throttle), gpu: Math.round((st.chip?.x.gpu ?? 0) * 120 * throttle), ai: Math.round((st.chip?.x.npu ?? 0) * 88 * throttle), sustained: throttle },
     volume: { used, avail }, res: px, body: inst(1, sbr), repair: clamp(10 - complexity * 0.35 - (sp.ip > 7 ? 1 : 0) + (sp.build > 3 ? 0.5 : 0) + (sp.back === 'plastic' ? 1 : 0), 1, 10), lifeYears: clamp(2 + (st.battery ? st.battery.x.cycles! / 400 : 3) + (0.05 - defect) * 20, 1.2, 12), os,
   };
 }

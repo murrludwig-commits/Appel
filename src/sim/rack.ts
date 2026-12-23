@@ -45,6 +45,10 @@ export function balanceBays(s: GameState, sp: ProductSpec): (Bay | null)[] {
 export function bayGrid(sp: Pick<ProductSpec, 'w' | 'h' | 'bays'>): { cols: number; rows: number } { const n = Math.max(1, sp.bays?.length ?? 1); let best = { cols: n, rows: 1 }, q = 1e9; for (let cols = 1; cols <= n; cols++) { const rows = Math.ceil(n / cols), a = (sp.h - 40) / rows / ((sp.w - 32) / cols), v = Math.abs(Math.log(a / 2.7)) + (cols * rows - n) * 0.12; if (v < q) { q = v; best = { cols, rows }; } } return best; }
 /** Gehäusegröße, bei der n Einschübe gut hineinpassen. */
 export function caseFor(n: number, cat: Cat = 'server'): { w: number; h: number } { const cols = cat === 'tower' ? n <= 4 ? 4 : n <= 6 ? 3 : n <= 16 ? 4 : n <= 24 ? 6 : 8 : n <= 4 ? 4 : n <= 6 ? 6 : n <= 8 ? 8 : n <= 12 ? 6 : 8, rows = Math.ceil(n / cols); return { w: cols * 56 + 34, h: rows * 152 + 46 }; }
+/** So viele Einschübe passen in ein Gehäuse dieser Breite und Höhe. */
+export const baysFor = (w: number, h: number): number => Math.min(72, Math.max(1, Math.floor((w - 32) / 54)) * Math.max(1, Math.floor((h - 40) / 146)));
+/** Tiefere Gehäuse fassen längere Karten: mehr Chips, Speicher und Platten je Einschub. */
+export const bayMax = (sp: Pick<ProductSpec, 'cat' | 'd'>, t: BayType): number => { const B = BAYS[t]; return Math.floor(B.max * Math.max(1, sp.d / (sp.cat === 'tower' ? 420 : 480)) / B.step) * B.step; };
 export const BAY_COUNTS = [4, 6, 8, 12, 16, 24, 32, 48];
 export function resizeBays(l: (Bay | null)[], n: number): (Bay | null)[] { const full = l.filter(Boolean) as Bay[]; return Array.from({ length: Math.max(n, full.length) }, (_, i) => (n < l.length ? full[i] : l[i]) ?? null); }
 

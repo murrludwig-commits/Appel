@@ -1,6 +1,6 @@
 import type { AppBlock, Bay, BayType, Cat, GameState, Kind, OsDesign, Params, Product, ProductSpec } from '../sim/types.ts';
 import { CATS, COLORS, FEATURES, FEATURE, FIELDS, KINDS, KIND_KEYS, MATERIALS, PLATFORMS } from '../sim/catalog.ts';
-import { evalProduct, fieldMax, getPart, limits, screenSize } from '../sim/engineering.ts';
+import { MORE, evalProduct, fieldMax, getPart, limits, screenSize } from '../sim/engineering.ts';
 import { run, type ActionName } from '../sim/actions.ts';
 import { CLOCKS, STYLES, SYSAPPS, WALLS } from '../three/screen.ts';
 import { blueprint, CONCEPTS, detect, facts, settle, stated, stronger } from './concepts.ts';
@@ -44,6 +44,7 @@ export function safeSpec(s: GameState, sp: ProductSpec, raw: unknown): Partial<P
   if (r.front) { const q = obj(r.front); o.front = { ...sp.front, ...clean({ n: num(q.n, 1, 4), x: num(q.x, -1, 1), w: num(q.w, 4, sp.w * 0.7), h: num(q.h, 2, 14), y: num(q.y, 0.5, 20) }) }; if (o.front.n) o.front.n = Math.round(o.front.n); }
   if (hasBays(sp.cat) && Array.isArray(r.bays)) { const l: (Bay | null)[] = []; for (const x of r.bays.slice(0, 48)) { const q = obj(x), t = one(q.t, BAY_KEYS) as BayType | undefined; if (!t) { if (x === null) l.push(null); continue; } const B = BAYS[t], id = str(q.id), b: Bay = { t, n: Math.round(num(q.n, B.min, B.max) ?? B.def), ...(B.chip && s.components.some(c => c.id === id && c.kind === 'chip') ? { id } : {}) }; for (let i = Math.max(1, Math.min(48, Math.round(num(q.mal, 1, 48) ?? 1))); i > 0 && l.length < 48; i--) l.push({ ...b }); } if (l.some(Boolean)) { o.bays = l; if (r.w === undefined && r.h === undefined) Object.assign(o, caseFor(l.length, sp.cat)); } }
   if (sp.cat === 'holo' && r.holo) { const q = obj(r.holo), H = HOLO_LIMIT, pid = str(q.pid); o.holo = { ...(sp.holo ?? defHolo()), ...clean({ what: one(q.what, Object.keys(HOLO_WHAT)), text: str(q.text, 24) || undefined, pid: s.products.some(p => p.id === pid) ? pid : undefined, color: hex(q.color), size: num(q.size, H.size[0], H.size[1]), lumen: num(q.lumen, H.lumen[0], H.lumen[1]), pts: num(q.pts, H.pts[0], H.pts[1]), spin: num(q.spin, 0, 60) }) } as ProductSpec['holo']; }
+  if (r.more) { const q = obj(r.more), m: NonNullable<ProductSpec['more']> = { ...sp.more }; for (const k of Object.keys(MORE) as (keyof typeof m)[]) { const n = num(q[k], 1, 50); if (n !== undefined) m[k] = Math.round(n) - 1; } o.more = m; }
   if (sp.cat === 'tower') { const g = one(r.grill, ['dots', 'slats', 'glass']) as ProductSpec['grill']; if (g) o.grill = g; for (const k of ['grips', 'wheels'] as const) if (typeof r[k] === 'boolean') o[k] = r[k]; }
   if (sp.cat === 'monitor') { const v = one(r.stand, ['foot', 'arm', 'wall']) as ProductSpec['stand']; if (v) o.stand = v; const f = num(r.lift, 40, 400); if (f !== undefined) o.lift = f; }
   if (o.build) o.build = Math.round(o.build); if (o.ip !== undefined) o.ip = Math.round(o.ip); return o;
@@ -101,6 +102,7 @@ set, Maße in mm: w Breite, h Höhe, d Dicke, zoll (Displaydiagonale, statt w un
 set.cam (Rückkamera): style square|column|bar|circle|bare, x und y 0-1 (von hinten gesehen, 0 ist links und oben), s Größe 0.4-2.2, gap Abstand 0.9-2.2, big Hauptobjektiv 1-2, flash
 Nur server und tower (tower = Profi-Computer, Tower im Stil einer Workstation): set.bays [{"t":Art,"n":Menge je Einschub,"mal":wie viele gleiche Einschübe,"id"?:eigener Chip}] ist immer die vollständige Liste, höchstens 48. Arten: ${BAY_KEYS.map(k => `${k}=${BAYS[k].name} ${BAYS[k].min}-${BAYS[k].max} ${BAYS[k].unit}`).join(', ')}. Strom und Kühlung passt das Studio selbst an.
 Nur holo: set.holo {what ${Object.entries(HOLO_WHAT).map(([k, n]) => `${k}=${n}`).join('|')}, pid Geräte-Kennung bei device, text, color #rrggbb, size Höhe in mm 80-2000, lumen 200-30000, pts Mio. Bildpunkte 1-2000, spin Drehungen je Minute 0-60}
+set.more {battery|chip|cooling|memory|storage|speaker: Anzahl 1-50} baut dasselbe Teil mehrfach ein, zum Beispiel {"battery":2}. Mehr Teile brauchen ein größeres Gehäuse.
 Nur tower: set.grill dots|slats|glass (Front gelocht, Lamellen, Glas), set.grips true|false (Griffe), set.wheels true|false (Rollen)
 Nur monitor: set.stand foot|arm|wall, set.lift 40-400
 set.notch hole|pill|notch|drop|none, set.front: n 1-4, x -1 bis 1, w, h, y in mm
