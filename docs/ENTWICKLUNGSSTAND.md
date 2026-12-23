@@ -56,6 +56,8 @@
 
 ## Geprüft
 
+- 3D-Modelle überarbeitet (`src/three/classics.ts`): Uhrarmband, Kopfhörer, VR-Brille, Lautsprecher, Ladegerät, Laptopdetails, Rückseiten von Bildschirm, Server und Profi-Computer
+- Feines Standbild (`src/three/still.ts`): Im Stillstand werden 40 bis 100 Teilbilder mit wanderndem Licht gemischt (weiche Schatten, glatte Kanten). In niedriger Qualität und während der Bewegung aus
 - 78 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
 - Browsertests in Chromium: alle Seiten am Desktop, zwölf Ansichten im Handyformat, vollständiger Spielablauf mit Konto, Export und Import.
 - Der Browsertest lief mit Software-Rendering. **Bildraten auf echten Grafikkarten, Handys und Tablets sind nicht gemessen**, ebenso andere Browser.

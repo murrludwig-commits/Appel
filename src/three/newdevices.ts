@@ -10,7 +10,7 @@ type Add = (g: THREE.BufferGeometry, m: THREE.Material, x?: number, y?: number, 
 export interface NewKit {
   s: GameState; sp: ProductSpec; G: THREE.Group; add: Add; frame: THREE.Material; back: THREE.Material; black: THREE.Material; det: number; open: boolean; col: string; second: string; accent: string; bev: number;
   body: (w: number, h: number, d: number, r: number, b: number, n: number, main?: boolean) => THREE.BufferGeometry; screenMat: (aspect: number) => THREE.Material;
-  camera: (x: number, y: number, z: number, dir: number, parent?: THREE.Object3D, ex?: number) => void; internals: (w: number, h: number, z: number, into?: THREE.Object3D) => void; emblem: (x: number, y: number, z: number, r: number, dir: number, ex: V3, parent?: THREE.Object3D) => void;
+  camera: (x: number, y: number, z: number, dir: number, parent?: THREE.Object3D, ex?: number) => void; internals: (w: number, h: number, z: number, into?: THREE.Object3D) => void; mat: (id: string, c: string) => THREE.MeshPhysicalMaterial; emblem: (x: number, y: number, z: number, r: number, dir: number, ex: V3, parent?: THREE.Object3D) => void;
 }
 const std = (c: string, metal = 0, rough = 0.5) => new THREE.MeshStandardMaterial({ color: c, metalness: metal, roughness: rough });
 const glow = (c: string, k = 1.6) => new THREE.MeshStandardMaterial({ color: '#000', emissive: c, emissiveIntensity: k });
@@ -36,7 +36,7 @@ export function buildFold(k: NewKit): void {
     const f = pane(sw, sh, cor(inner, 0.2), cs), u = f.attributes.uv!; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * 0.5 + (q > 0 ? 0.5 : 0)); add(f, scr, q * sw / 2, 0, 0.12, [q * 14, 0, 32], q < 0 ? 'Display' : '', g).castShadow = false; }
   add(new THREE.CylinderGeometry(d * 0.42, d * 0.42, h - c * 0.5, 32), std('#c6c9cd', 1, 0.28), 0, 0, P - d * 0.52, [0, 0, -16], 'Scharnier');
   if (cover) { const a = W - 6, bb = h - 6; add(pane(a, bb, [c, c, c, c].map(v => Math.max(0.4, v - 3)), cs).rotateY(Math.PI), k.screenMat(a / bb), W / 2, 0, -d - 0.5, [14, 0, -42], 'Außendisplay', R).castShadow = false; add(new THREE.CircleGeometry(1.6, 28).rotateY(Math.PI), black, W / 2, h / 2 - 9, -d - 0.55, [14, 0, -42.1], '', R).castShadow = false; } else k.emblem(W / 2, 0, -d - 0.45, Math.min(W, h) * 0.09, -1, [14, 0, -34.2], R);
-  if (sp.notch !== 'none') add(new THREE.CircleGeometry(1.7, 32), std('#000', 0, 0.4), W * 0.5, h / 2 - m - 4, 0.16, [14, 0, 32.1], '', R).castShadow = false;
+  if (sp.notch !== 'none') add(new THREE.CircleGeometry(1.7, 32), std('#000', 0, 0.4), W * 0.3, h / 2 - m - 4, 0.16, [14, 0, 32.1], '', R).castShadow = false;
   if (sp.parts.camera) { const e = Math.min(W * 0.36, 20); k.camera(Math.max(-W + e, Math.min(-e, -W / 2 + (0.5 - sp.cam.x) * W)), Math.max(-h / 2 + e, Math.min(h / 2 - e, (0.5 - sp.cam.y) * h)), -d - 0.35, -1, L, -40); }
   const n = Number(getPart(s, sp.parts.controls)?.params.buttons ?? 2); for (let i = 0; i < Math.min(5, n); i++) add(slab(d * 0.42, i ? 9 : 14, 0.9, 0.8, 0.2, 3).rotateY(Math.PI / 2), frame, W + 0.1, h * (0.22 - i * 0.1), -P, [22, 0, 0], i ? '' : 'Taste', R);
   if (sp.parts.ports) add(slab(9, Math.min(2.8, d * 0.6), 0.6, 1.2, 0.1, 4).rotateX(Math.PI / 2), std('#0c0d0e', 0.2, 0.6), W / 2, -h / 2, -P, [14, 0, 0], '', R);

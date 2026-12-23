@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+/** Feinheit runder Teile: kleiner auf schwachen Geräten und im Store, wo die Geräte klein im Bild sind. */
+let fine = 1; export const setFine = (k: number): void => { fine = k; }; export const fineOf = (n: number): number => Math.max(8, Math.round(n * fine));
 /** Weich gerundeter Körper: Ecken mit stetigem Krümmungsverlauf, gerundete Kanten, durchgehend glatte Normalen. Mitte im Ursprung, Dicke entlang z. */
 export function slab(w: number, h: number, d: number, r: number, bevel = 0.6, seg = 6, rings = 1): THREE.BufferGeometry {
   const n = 2.45, half = Math.min(w, h) / 2 - 0.001; r = Math.max(0.0005 * Math.min(w, h), Math.min(r * 1.16, half)); bevel = Math.max(1e-5, Math.min(bevel, d / 2 - d * 0.001, r * 0.92)); const cs = Math.max(4, seg + 5), bs = Math.max(2, Math.round(seg * 0.7));
@@ -26,13 +28,14 @@ export function sheet(o: number[], w: number, h: number): THREE.BufferGeometry {
 export function halfWidth(o: number[], y: number, sign = 1): number { let m = 0; for (let i = 0; i < o.length; i += 2) { const j = (i + 2) % o.length, a = o[i + 1]!, b = o[j + 1]!; if ((a <= y) !== (b <= y)) m = Math.max(m, sign * (o[i]! + (o[j]! - o[i]!) * (y - a) / (b - a))); } return m; }
 /** Band mit gerundetem Querschnitt entlang eines Wegs. side = Richtung der Breite. */
 export function ribbon(path: THREE.Vector3[], side: THREE.Vector3, width: number | ((t: number) => number), thick: number, steps = 80): THREE.BufferGeometry {
-  const c = new THREE.CatmullRomCurve3(path), pts = c.getSpacedPoints(steps), m = 24, P: number[] = [], N: number[] = [], U: number[] = [], I: number[] = [], len = c.getLength(), T = new THREE.Vector3(), B = new THREE.Vector3(); let first = 0;
-  for (let i = 0; i <= steps; i++) { const t = i / steps, w = (typeof width === 'number' ? width : width(t)) / 2, h = thick / 2; T.copy(pts[Math.min(steps, i + 1)]!).sub(pts[Math.max(0, i - 1)]!).normalize(); B.copy(T).cross(side).normalize(); for (let j = 0; j <= m; j++) { const a = j / m * Math.PI * 2, cx = Math.cos(a), sy = Math.sin(a), x = Math.sign(cx) * Math.max(0, w - h) + cx * h, y = sy * h, q = pts[i]!; P.push(q.x + side.x * x + B.x * y, q.y + side.y * x + B.y * y, q.z + side.z * x + B.z * y); N.push(side.x * cx + B.x * sy, side.y * cx + B.y * sy, side.z * cx + B.z * sy); U.push(x, t * len); if (i < steps && j < m) { const p = i * (m + 1) + j; I.push(p, p + m + 1, p + 1, p + 1, p + m + 1, p + m + 2); } } }
+  steps = fineOf(steps);
+  const c = new THREE.CatmullRomCurve3(path), pts = c.getSpacedPoints(steps), m = 2 * Math.round(fineOf(24) / 2), P: number[] = [], N: number[] = [], U: number[] = [], I: number[] = [], len = c.getLength(), T = new THREE.Vector3(), B = new THREE.Vector3(); let first = 0;
+  for (let i = 0; i <= steps; i++) { const t = i / steps, w = (typeof width === 'number' ? width : width(t)) / 2, h = thick / 2; T.copy(pts[Math.min(steps, i + 1)]!).sub(pts[Math.max(0, i - 1)]!).normalize(); B.copy(T).cross(side).normalize(); for (let j = 0; j <= m; j++) { const a = j / m * Math.PI * 2, cx = Math.cos(a), sy = Math.sin(a), x = Math.sign(cx) * Math.max(0, w - h) + cx * h, y = sy * h, q = pts[i]!; P.push(q.x + side.x * x + B.x * y, q.y + side.y * x + B.y * y, q.z + side.z * x + B.z * y); N.push(side.x * cx + B.x * sy, side.y * cx + B.y * sy, side.z * cx + B.z * sy); U.push(x, t * len); if (i < steps && j < m) { const p = i * (m + 1) + j; I.push(p, p + 1, p + m + 1, p + 1, p + m + 2, p + m + 1); } } }
   for (const e of [0, steps]) { first = P.length / 3; T.copy(pts[e ? steps : 1]!).sub(pts[e ? steps - 1 : 0]!).normalize().multiplyScalar(e ? 1 : -1); const o = e * (m + 1); for (let j = 0; j <= m; j++) { P.push(P[(o + j) * 3]!, P[(o + j) * 3 + 1]!, P[(o + j) * 3 + 2]!); N.push(T.x, T.y, T.z); U.push(0, 0); } for (let j = 1; j < m; j++) e ? I.push(first, first + j, first + j + 1) : I.push(first, first + j + 1, first + j); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
 }
 /** Drehkörper entlang z aus Paaren (Radius, Höhe). */
-export const turned = (p: [number, number][], seg = 48): THREE.BufferGeometry => new THREE.LatheGeometry(p.map(a => new THREE.Vector2(Math.max(0, a[0]), a[1])), seg).rotateX(Math.PI / 2);
+export const turned = (p: [number, number][], seg = 48): THREE.BufferGeometry => new THREE.LatheGeometry(p.map(a => new THREE.Vector2(Math.max(0, a[0]), a[1])), fineOf(seg)).rotateX(Math.PI / 2);
 
 const cv = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!] as const; };
 const tex = (c: HTMLCanvasElement, srgb = true) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -86,3 +89,6 @@ export function fallGlass(w: number, h: number, D: number, corners: number[], se
   for (let i = 0; i < N; i++) { const j = (i + 1) % N; I.push(0, 1 + i, 1 + j); for (let r = 0; r < rows.length - 1; r++) { const p = 1 + r * N + i, q = 1 + r * N + j; I.push(p, p + N, q + N, p, q + N, q); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
 }
+
+/** Oberflächenmuster in Millimetern statt gestreckt über den ganzen Körper. Für runde Teile, deren Vorgabe nur von 0 bis 1 läuft. */
+export function mmUv(g: THREE.BufferGeometry): void { const p = g.attributes.position!, n = g.attributes.normal!, u = g.attributes.uv!; for (let i = 0; i < u.count; i++) { const a = Math.abs(n.getX(i)), b = Math.abs(n.getY(i)), c = Math.abs(n.getZ(i)); if (a > b && a > c) u.setXY(i, p.getZ(i), p.getY(i)); else if (b > c) u.setXY(i, p.getX(i), p.getZ(i)); else u.setXY(i, p.getX(i), p.getY(i)); } }
