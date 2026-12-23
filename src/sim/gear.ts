@@ -21,19 +21,34 @@ export const GEAR: Record<Cat, Record<string, Gear>> = {
   holo: { haptic: { name: 'Ultraschall-Tastgefühl', text: 'Du spürst Knöpfe in der Luft.', up: { software: 8 }, w: 6, seen: true }, wide: { name: 'Zusätzliche Projektoren', text: 'Vier weitere Linsen für ein kräftigeres Bild.', up: { display: 8 }, w: 8, seen: true } },
   tracker: { ir: { name: 'Infrarot-Licht', text: 'Erkennt Hände auch im Dunkeln.', up: { camera: 7 }, w: 1.5, seen: true }, two: { name: 'Zwei Personen', text: 'Verfolgt vier Hände gleichzeitig.', up: { software: 6, perf: 3 } } },
   ring: { pad: { name: 'Touchfläche', text: 'Mit dem Daumen wischen und tippen.', up: { software: 6 }, seen: true }, vibra: { name: 'Vibration', text: 'Bestätigt jeden Griff in der Luft.', up: { connect: 5 }, w: 0.0004 }, nfc: { name: 'Bezahlen und Türen öffnen', text: 'Hält den Schlüssel am Finger bereit.', up: { connect: 6 } } },
+  fold: { magnets, pen, leds, sat, cover: { name: 'Zweites Display außen', text: 'Auch zugeklappt siehst du Uhr, Nachrichten und Apps.', up: { display: 6, software: 3 }, w: 0.05, seen: true } },
+  glasses: { hud: { name: 'Bild im Glas', text: 'Zeigt Wege, Nachrichten und Übersetzungen direkt vor deinem Auge.', up: { software: 9 }, w: 0.06, seen: true }, tint: { name: 'Selbsttönende Gläser', text: 'Werden in der Sonne von allein dunkel.', up: { design: 4 }, seen: true }, trans: { name: 'Live-Übersetzer', text: 'Flüstert dir fremde Sprachen übersetzt ins Ohr.', up: { ai: 8 }, w: 0.03 } },
+  console: { triggers: { name: 'Zusatztasten hinten', text: 'Zwei Paddel unter den Fingern, frei belegbar.', up: { perf: 3 }, seen: true }, leds, stand: { name: 'Ausklappständer', text: 'Stellt die Konsole auf den Tisch.', up: { design: 3 }, seen: true }, dock: { name: 'Bild auf den Fernseher', text: 'Spielt auf dem großen Bildschirm weiter.', up: { software: 6 } } },
+  tv: { ambi: { name: 'Umgebungslicht', text: 'Färbt die Wand passend zum Bild.', up: { display: 5 }, w: 8, seen: true }, bar: { name: 'Klangleiste', text: 'Kräftiger Ton unter dem Bild.', up: { audio: 12 }, w: 6, seen: true }, frame: { name: 'Bilderrahmen-Modus', text: 'Zeigt Kunst, wenn niemand schaut.', up: { design: 6 }, w: 2 } },
+  drone: { guard: { name: 'Propellerschutz', text: 'Schützt Finger und Wände.', up: { build: 7 }, seen: true }, light: { name: 'Suchscheinwerfer', text: 'Leuchtet den Weg im Dunkeln aus.', up: { camera: 3 }, w: 6, seen: true }, follow: { name: 'Folgt dir von allein', text: 'Bleibt an dir dran, ohne Steuerung.', up: { ai: 9 }, w: 1 } },
+  robot: { arms: { name: 'Greifarme', text: 'Zwei Arme mit Händen, die Dinge holen und tragen.', up: { software: 8, design: 3 }, w: 12, seen: true }, tray: { name: 'Tablett', text: 'Bringt Getränke, ohne zu kleckern.', up: { design: 3 }, seen: true }, clean: { name: 'Räumt auf', text: 'Erkennt Gegenstände und bringt sie an ihren Platz.', up: { ai: 8 }, w: 6 } },
 };
+/** Bauformen je Geräteart. Die erste ist die Vorgabe. */
+export const FORMS: Partial<Record<Cat, [string, string][]>> = {
+  glasses: [['square', 'Eckig'], ['round', 'Rund'], ['pilot', 'Pilot'], ['sport', 'Sport']], console: [['hand', 'Aus einem Stück'], ['split', 'Seiten zum Abnehmen']], drone: [['quad', '4 Propeller'], ['hexa', '6 Propeller'], ['octo', '8 Propeller']], robot: [['wheels', 'Rollen'], ['legs', 'Beine'], ['tracks', 'Ketten']],
+};
+export const formOf = (sp: ProductSpec): string => { const l = FORMS[sp.cat] ?? []; return l.some(f => f[0] === sp.form) ? sp.form! : l[0]?.[0] ?? ''; };
+/** Geräte mit quer liegendem Display */
+export const isLand = (c: Cat): boolean => ['laptop', 'desktop', 'monitor', 'console', 'tv'].includes(c);
+/** Geräte, deren Display über die Kanten laufen kann */
+export const canWrap = (c: Cat): boolean => ['phone', 'tablet', 'desktop', 'monitor', 'tv'].includes(c);
 export const gearOf = (sp: ProductSpec): [string, Gear][] => (sp.gear ?? []).filter((g, i, l) => GEAR[sp.cat][g] && l.indexOf(g) === i).map(g => [g, GEAR[sp.cat][g]!]);
 /** Geräte mit eigenem Bild, das sich in ein Hologramm spiegeln lässt. Geräte ohne Display zeigen dort ihre Steuerung. */
-export const canMirror = (c: Cat) => !['holo', 'tracker', 'ring'].includes(c);
+export const canMirror = (c: Cat) => !['holo', 'tracker', 'ring', 'drone', 'robot'].includes(c);
 
 /** Einstellungen, die nur bei bestimmten Geräten Sinn ergeben. Alles andere gilt überall. */
 const ONLY: Record<string, Cat[]> = {
-  'sensors.finger': ['phone', 'tablet', 'laptop', 'desktop'], 'sensors.face': ['phone', 'tablet', 'laptop', 'desktop', 'monitor'], 'sensors.lidar': ['phone', 'tablet', 'headset'], 'sensors.pulse': ['watch', 'ring', 'headphones'], 'sensors.ecg': ['watch', 'ring'], 'sensors.glucose': ['watch', 'ring'], 'sensors.eye': ['headset'],
-  'controls.buttons': ['phone', 'tablet', 'watch', 'headset', 'headphones', 'speaker', 'accessory', 'monitor', 'ring'], 'controls.haptic': ['phone', 'tablet', 'laptop', 'watch', 'headset', 'ring'], 'controls.crown': ['watch', 'headset', 'headphones'], 'controls.action': ['phone', 'tablet', 'watch', 'headset', 'headphones'],
-  'ports.jack': ['phone', 'tablet', 'laptop', 'desktop', 'monitor', 'tower', 'headphones', 'speaker'], 'ports.mag': ['phone', 'tablet', 'laptop', 'headset', 'headphones', 'accessory'],
-  'radio.cell': ['phone', 'tablet', 'laptop', 'watch', 'headset'], 'radio.sat': ['phone', 'tablet', 'watch'], 'radio.uwb': ['phone', 'tablet', 'watch', 'headset', 'headphones', 'speaker', 'accessory', 'tracker', 'ring'],
-  'camera.lenses': ['phone', 'tablet', 'headset', 'tracker'], 'camera.zoom': ['phone', 'tablet'], 'camera.macro': ['phone', 'tablet'], 'camera.night': ['phone', 'tablet', 'headset', 'tracker'],
-  'battery.wireless': ['phone', 'tablet', 'watch', 'headset', 'headphones', 'speaker', 'accessory', 'ring', 'holo'],
+  'sensors.finger': ['phone', 'tablet', 'laptop', 'desktop', 'fold'], 'sensors.face': ['phone', 'tablet', 'laptop', 'desktop', 'monitor', 'fold', 'tv', 'robot'], 'sensors.lidar': ['phone', 'tablet', 'headset', 'fold', 'drone', 'robot'], 'sensors.pulse': ['watch', 'ring', 'headphones'], 'sensors.ecg': ['watch', 'ring'], 'sensors.glucose': ['watch', 'ring'], 'sensors.eye': ['headset', 'glasses'],
+  'controls.buttons': ['phone', 'tablet', 'watch', 'headset', 'headphones', 'speaker', 'accessory', 'monitor', 'ring', 'fold', 'glasses', 'console', 'robot'], 'controls.haptic': ['phone', 'tablet', 'laptop', 'watch', 'headset', 'ring', 'fold', 'console'], 'controls.crown': ['watch', 'headset', 'headphones'], 'controls.action': ['phone', 'tablet', 'watch', 'headset', 'headphones', 'fold', 'glasses', 'console'],
+  'ports.jack': ['phone', 'tablet', 'laptop', 'desktop', 'monitor', 'tower', 'headphones', 'speaker', 'console', 'tv'], 'ports.mag': ['phone', 'tablet', 'laptop', 'headset', 'headphones', 'accessory', 'fold', 'console'],
+  'radio.cell': ['phone', 'tablet', 'laptop', 'watch', 'headset', 'fold', 'glasses', 'drone', 'robot'], 'radio.sat': ['phone', 'tablet', 'watch', 'fold', 'drone'], 'radio.uwb': ['phone', 'tablet', 'watch', 'headset', 'headphones', 'speaker', 'accessory', 'tracker', 'ring', 'fold', 'glasses', 'console', 'drone', 'robot'],
+  'camera.lenses': ['phone', 'tablet', 'headset', 'tracker', 'fold', 'glasses', 'drone', 'robot'], 'camera.zoom': ['phone', 'tablet', 'fold', 'drone'], 'camera.macro': ['phone', 'tablet', 'fold'], 'camera.night': ['phone', 'tablet', 'headset', 'tracker', 'fold', 'drone', 'robot'],
+  'battery.wireless': ['phone', 'tablet', 'watch', 'headset', 'headphones', 'speaker', 'accessory', 'ring', 'holo', 'fold', 'glasses', 'robot'],
 };
 export const fits = (c: Cat, k: Kind, key: string): boolean => ONLY[`${k}.${key}`]?.includes(c) ?? true;
 /** Bauteile ohne eine einzige passende Einstellung braucht das Gerät nicht. */

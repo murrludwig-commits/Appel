@@ -48,9 +48,15 @@
 - **Chips:** bis 100.000 CPU- und 100.000 GPU-Kerne, 1.000.000 TOPS, 30 GHz, 0,2 nm und 200 mm Kantenlänge (`FREE_MAX`, `chip.ts`). `settle` schiebt Blöcke beiseite, `needScale` lässt die Fläche mit den Kernen wachsen.
 - **Passende Einstellungen:** `fits` und `useful` in `gear.ts` legen je Geräteart fest, was angezeigt wird.
 
+## Neue Gerätearten, Verbund und Vorstellung
+
+- **Falt-Handy, smarte Brille, Spielkonsole, Fernseher, Drohne, Roboter:** Werte in `catalog.ts`, Extras und Bauformen (`FORMS`) in `gear.ts`, Modelle in `newdevices.ts`. `userData.live` bewegt sie (Klappen, Fliegen, Winken).
+- **Geräte verbinden** (`connect.tsx`): Apps von einem Gerät aufs andere ziehen, Probeanruf, Musik und Nachrichten. Was ein Gerät kann, hängt an seinen Bauteilen. Der Anruf ist nachgespielt, `link: false` trennt ein Gerät.
+- **Vorstellen** (`show.tsx`): Film mit Szenen, Kamerafahrten und Musik aus `music.ts` (vollständig im Browser erzeugt), Aufnahme als Video, Werbebilder in vier Formaten.
+
 ## Geprüft
 
-- 71 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
+- 78 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
 - Browsertests in Chromium: alle Seiten am Desktop, zwölf Ansichten im Handyformat, vollständiger Spielablauf mit Konto, Export und Import.
 - Der Browsertest lief mit Software-Rendering. **Bildraten auf echten Grafikkarten, Handys und Tablets sind nicht gemessen**, ebenso andere Browser.
 

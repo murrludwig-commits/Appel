@@ -1,7 +1,7 @@
 import type { Cat, ComponentDesign, Dim, GameState, Kind, Param, Params, Product, ProductSpec, Scores, XY } from './types.ts';
 import { CATS, DIM_KEYS, FEATURE, FIELDS, FREE_MAX, FREE_TECH, KINDS, KIND_KEYS, MATERIALS, PLATFORMS, SUPPLIER, TIER_NAMES, type Field } from './catalog.ts';
 import { clamp } from './rng.ts';
-import { gearOf } from './gear.ts';
+import { gearOf, isLand } from './gear.ts';
 import { balanceBays, chipRole, defHolo, holoStats, rackIssues, rackOf, hasBays, starterBays, towerBays } from './rack.ts';
 
 /** Technisches Niveau „Oberklasse“ steigt jedes Jahr um 8 %. Alle Werte: 100 = Flaggschiff im Startjahr. */
@@ -129,7 +129,7 @@ const BASE_LAYOUT: Record<string, Partial<Record<Kind, XY>>> = {
   slab: { chip: { x: 0.68, y: 0.3 }, cooling: { x: 0.68, y: 0.3 }, memory: { x: 0.68, y: 0.41 }, storage: { x: 0.86, y: 0.38 }, camera: { x: 0.24, y: 0.14 }, battery: { x: 0.4, y: 0.62 }, radio: { x: 0.86, y: 0.08 }, speaker: { x: 0.26, y: 0.94 }, mic: { x: 0.7, y: 0.95 }, ports: { x: 0.5, y: 0.97 }, sensors: { x: 0.55, y: 0.06 }, controls: { x: 0.96, y: 0.5 } },
   wide: { chip: { x: 0.42, y: 0.24 }, cooling: { x: 0.42, y: 0.24 }, memory: { x: 0.56, y: 0.24 }, storage: { x: 0.68, y: 0.24 }, camera: { x: 0.5, y: 0.03 }, battery: { x: 0.5, y: 0.72 }, radio: { x: 0.92, y: 0.1 }, speaker: { x: 0.07, y: 0.6 }, mic: { x: 0.5, y: 0.05 }, ports: { x: 0.03, y: 0.25 }, sensors: { x: 0.86, y: 0.35 }, controls: { x: 0.95, y: 0.4 } },
 };
-export function autoLayout(cat: Cat): Partial<Record<Kind, XY>> { return structuredClone(cat === 'laptop' || cat === 'desktop' || cat === 'monitor' || cat === 'headset' ? BASE_LAYOUT.wide! : BASE_LAYOUT.slab!); }
+export function autoLayout(cat: Cat): Partial<Record<Kind, XY>> { return structuredClone(isLand(cat) || cat === 'headset' ? BASE_LAYOUT.wide! : BASE_LAYOUT.slab!); }
 /** Grundfläche der Bauteile in mm (Breite, Höhe) – Editor und 3D-Modell nutzen dieselben Maße. */
 export function partBox(s: GameState, sp: ProductSpec, k: Kind): [number, number] {
   const m = Math.min(sp.w, sp.h), pt = getPart(s, sp.parts[k]); const st = pt ? partStats(pt) : null;
@@ -146,14 +146,14 @@ export interface Evaluation {
   scores: Scores; overall: number; bom: { label: string; cost: number }[]; material: number; assembly: number; unit: number; weight: number; temp: number; throttle: number; peakW: number; life: number; drain: number;
   defect: number; complexity: number; work: number; issues: Issue[]; bench: { single: number; multi: number; gpu: number; ai: number; sustained: number }; volume: { used: number; avail: number }; res: string; body: number; repair: number; lifeYears: number; os: ReturnType<typeof osInfo>;
 }
-const DISP_DUTY: Partial<Record<Cat, number>> = { phone: 0.5, tablet: 0.6, laptop: 0.6, desktop: 1, monitor: 1, watch: 0.08, headset: 1 };
-const BASE_W: Record<Cat, number> = { phone: 0.12, tablet: 0.25, laptop: 0.9, desktop: 6, watch: 0.012, headset: 0.6, headphones: 0.035, speaker: 0.15, accessory: 0.02, server: 0, holo: 2, monitor: 5, tower: 0, tracker: 0.4, ring: 0.0006 };
-const AUDIO_W: Record<Cat, number> = { phone: 3, tablet: 8, laptop: 10, desktop: 20, watch: 0.7, headset: 5, headphones: 4, speaker: 24, accessory: 1, server: 1, holo: 12, monitor: 24, tower: 4, tracker: 1, ring: 1 };
-const AUDIO_VOL: Partial<Record<Cat, number>> = { speaker: 14, desktop: 5, monitor: 5, holo: 3, laptop: 1.5 };
+const DISP_DUTY: Partial<Record<Cat, number>> = { phone: 0.5, tablet: 0.6, laptop: 0.6, desktop: 1, monitor: 1, watch: 0.08, headset: 1, fold: 0.5, console: 1, tv: 1 };
+const BASE_W: Record<Cat, number> = { phone: 0.12, tablet: 0.25, laptop: 0.9, desktop: 6, watch: 0.012, headset: 0.6, headphones: 0.035, speaker: 0.15, accessory: 0.02, server: 0, holo: 2, monitor: 5, tower: 0, tracker: 0.4, ring: 0.0006, fold: 0.15, glasses: 0.02, console: 0.6, tv: 14, drone: 62, robot: 38 };
+const AUDIO_W: Record<Cat, number> = { phone: 3, tablet: 8, laptop: 10, desktop: 20, watch: 0.7, headset: 5, headphones: 4, speaker: 24, accessory: 1, server: 1, holo: 12, monitor: 24, tower: 4, tracker: 1, ring: 1, fold: 4, glasses: 0.6, console: 6, tv: 40, drone: 1, robot: 14 };
+const AUDIO_VOL: Partial<Record<Cat, number>> = { speaker: 14, desktop: 5, monitor: 5, holo: 3, laptop: 1.5, tv: 9 };
 const DISP_SCALE: Partial<Record<Cat, number>> = { headset: 5.5, watch: 1.4 };
 
 export function screenSize(sp: ProductSpec): { w: number; h: number; area: number } {
-  const land = sp.cat === 'laptop' || sp.cat === 'desktop' || sp.cat === 'monitor' || sp.cat === 'headset'; const a = Math.atan(sp.ratio); const L = sp.diag * 25.4 * Math.sin(a), S = sp.diag * 25.4 * Math.cos(a);
+  const land = isLand(sp.cat) || sp.cat === 'headset'; const a = Math.atan(sp.ratio); const L = sp.diag * 25.4 * Math.sin(a), S = sp.diag * 25.4 * Math.cos(a);
   const n = sp.cat === 'headset' ? 2 : 1; return { w: land ? L : S, h: land ? S : L, area: L * S * n / 100 };
 }
 
@@ -178,7 +178,7 @@ export function coolDown(s: GameState, sp: ProductSpec): Partial<ProductSpec> | 
 export function growCase(s: GameState, sp: ProductSpec, patch: Partial<ProductSpec> = {}): Partial<ProductSpec> {
   const C = CATS[sp.cat], L = limits(s, sp.cat), o: Partial<ProductSpec> = {}, q = { ...sp }, up = (x: Partial<ProductSpec>) => { Object.assign(o, x); Object.assign(q, x); }, ceil = (v: number) => Math.ceil(v * 10 - 1e-6) / 10;
   if (C.diag && sp.cat !== 'headset') {
-    if (q.wrap && !q.outline) { /* Randlos: Display und Gehäuse sind gleich groß */ if (patch.diag !== undefined && patch.w === undefined && patch.h === undefined) { const z = screenSize(q); up({ w: +z.w.toFixed(1), h: +z.h.toFixed(1) }); } const land = ['laptop', 'desktop', 'monitor'].includes(sp.cat); up({ diag: +(Math.hypot(q.w, q.h) / 25.4).toFixed(3), ratio: +(land ? q.w / q.h : q.h / q.w).toFixed(5) }); }
+    if (q.wrap && !q.outline) { /* Randlos: Display und Gehäuse sind gleich groß */ if (patch.diag !== undefined && patch.w === undefined && patch.h === undefined) { const z = screenSize(q); up({ w: +z.w.toFixed(1), h: +z.h.toFixed(1) }); } const land = isLand(sp.cat); up({ diag: +(Math.hypot(q.w, q.h) / 25.4).toFixed(3), ratio: +(land ? q.w / q.h : q.h / q.w).toFixed(5) }); }
     else { const z = screenSize(q); if (z.w + 1 > q.w + 0.05) up({ w: ceil(z.w + 1) }); if (z.h + 1 > q.h + 0.05) up({ h: ceil(z.h + 1) }); }
   }
   if (q.wh > 0 && !q.parts.battery) up({ wh: 0 }); if (getPart(s, q.parts.cooling) && partStats(getPart(s, q.parts.cooling)!).x.fan && q.d < 12) up({ d: 12 });
@@ -254,7 +254,7 @@ export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = f
   z.perf = f(raw, R.perf, 0.65); z.ai = 0.55 * f((st.chip?.x.npu ?? 0) + 0.5, rk ? 12000 : 45, 0.42) + 0.45 * (rk ? f(rk.ram + 1, 1500, 0.4) : Math.min(190, os.ai * 1.35)); if (hs) z.display = hs.q;
   if (st.display) z.display = st.display.x.q! * Math.pow(Math.min(1.25, st.display.x.ppi! / R.ppi), 0.35) * (1 + clamp((sp.diag - C.def.diag) / C.def.diag, -0.3, 0.4) * 0.35);
   if (st.camera) z.camera = st.camera.score * (0.96 + 0.0016 * Math.min(40, os.ai));
-  z.battery = sp.cat === 'accessory' ? f(sp.wh, 18, 0.5) * chg : ['speaker', 'server', 'tower', 'holo', 'monitor', 'tracker'].includes(sp.cat) && !sp.wh ? 62 : f(life, R.life, 0.72) * chg;
+  z.battery = sp.cat === 'accessory' ? f(sp.wh, 18, 0.5) * chg : ['speaker', 'server', 'tower', 'holo', 'monitor', 'tracker', 'tv'].includes(sp.cat) && !sp.wh ? 62 : f(life, R.life, 0.72) * chg;
   if (st.speaker) z.audio = st.speaker.score * 1.32 * Math.pow(clamp(st.speaker.x.watt! / AUDIO_W[sp.cat], 0.15, 1.8), 0.2) * (sp.cat === 'headphones' ? 0.9 + 0.09 * (st.mic?.x.anc ?? 0) : 1 + 0.02 * (st.mic?.x.anc ?? 0)) * (sp.cat === 'speaker' ? Math.pow(avail / 1666, 0.1) : 1);
   const thin = clamp((C.def.d / sp.d - 1) * 34, -14, 15), sbr = C.diag && sp.cat !== 'headset' ? scr.w * scr.h / (sp.w * sp.h) : 0.85;
   z.design = 47 + mf.design * 0.5 + mb.design * 0.7 + thin + (sbr - 0.82) * 90 + Math.min(5, sp.colors.length) * 1.4 + sp.build * 2.6 + (st.controls ? st.controls.score * 0.15 : 2) + (sp.notch === 'none' ? 4 : sp.notch === 'hole' ? 2 : 0) + clamp(6 - Math.abs(sp.corner - C.def.corner) * 0.4, -4, 6);
@@ -290,6 +290,6 @@ export function defaultSpec(s: GameState, cat: Cat, tier = 'Standard'): ProductS
   const parts: Partial<Record<Kind, string>> = {}; for (const k of KIND_KEYS) { const b = D.tiers[k]; if (b !== undefined) parts[k] = `sup:${k}:${clamp(b + t, 0, 2)}:${y}`; }
   const up = (a: number[], v: number) => { const i = a.indexOf(v); return a[clamp(i + t, 0, a.length - 1)] ?? v; };
   return { cat, tier, parts, diag: +(D.diag * scale).toFixed(1), ratio: C.ratio ?? 1, wh: +(D.wh * Math.pow(scale, 2.2)).toFixed(1), ram: up(C.ram, D.ram), stor: up(C.stor, D.stor), storOptions: C.stor.filter(v => v >= up(C.stor, D.stor)).slice(0, 3),
-    w: Math.round(clamp(D.w * scale, C.w[0], C.w[1])), h: Math.round(clamp(D.h * scale, C.h[0], C.h[1])), d: D.d, corner: D.corner, edge: D.edge, frame: cat === 'headphones' || cat === 'accessory' ? 'plastic' : 'aluminium', back: cat === 'phone' ? 'glass' : cat === 'speaker' || cat === 'headset' ? 'fabric' : cat === 'headphones' || cat === 'accessory' ? 'plastic' : 'aluminium',
-    colors: ['Graphit', 'Silber'], cam: { x: 0.24, y: 0.14, style: 'square' }, notch: 'hole', portSide: 'bottom', ...(cat === 'server' ? { bays: starterBays() } : cat === 'tower' ? { bays: towerBays(), grill: 'dots' as const, grips: true } : cat === 'holo' ? { holo: defHolo() } : cat === 'monitor' ? { stand: 'foot' as const } : {}), layout: autoLayout(cat), build: 2 + Math.max(0, t), ip: cat === 'phone' || cat === 'watch' ? 5 : 0, osId: s.os.find(o => o.platform === C.platform && o.live)?.id ?? '' };
+    w: Math.round(clamp(D.w * scale, C.w[0], C.w[1])), h: Math.round(clamp(D.h * scale, C.h[0], C.h[1])), d: D.d, corner: D.corner, edge: D.edge, frame: ['headphones', 'accessory', 'glasses', 'console', 'drone', 'robot'].includes(cat) ? 'plastic' : 'aluminium', back: cat === 'phone' || cat === 'fold' ? 'glass' : cat === 'speaker' || cat === 'headset' ? 'fabric' : ['headphones', 'accessory', 'glasses', 'console', 'drone', 'robot'].includes(cat) ? 'plastic' : 'aluminium',
+    colors: ['Graphit', 'Silber'], cam: { x: 0.24, y: 0.14, style: 'square' }, notch: 'hole', portSide: 'bottom', ...(cat === 'server' ? { bays: starterBays() } : cat === 'tower' ? { bays: towerBays(), grill: 'dots' as const, grips: true } : cat === 'holo' ? { holo: defHolo() } : cat === 'monitor' ? { stand: 'foot' as const } : cat === 'tv' ? { stand: 'foot' as const, lift: 70 } : cat === 'fold' ? { angle: 150 } : {}), layout: autoLayout(cat), build: 2 + Math.max(0, t), ip: ['phone', 'watch', 'fold'].includes(cat) ? 5 : 0, osId: s.os.find(o => o.platform === C.platform && o.live)?.id ?? '' };
 }

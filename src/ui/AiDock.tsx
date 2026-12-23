@@ -7,7 +7,7 @@ import { Btn } from './kit.tsx';
 
 interface Msg { me: boolean; t: string; steps?: Step[]; facts?: Fact[]; ideas?: string[]; undo?: (() => void) | null; bad?: boolean }
 /** Gespräch und Zustand liegen außerhalb der Ansicht, damit ein Seitenwechsel sie nicht verliert. */
-const chat = { open: false, msgs: [] as Msg[], busy: false, live: '', ctl: null as AbortController | null, state: 'wait' as 'wait' | 'on' | 'off' };
+export const chat = { open: false, msgs: [] as Msg[], busy: false, live: '', ctl: null as AbortController | null, state: 'wait' as 'wait' | 'on' | 'off' };
 void getSample().then(s => { chat.state = s ? 'on' : 'off'; app.emit(); });
 /** Offener App-Editor: sichert vor einer Anfrage den Stand und nennt die App. */
 export const aiHooks: { flush: (() => void) | null; app: string } = { flush: null, app: '' };

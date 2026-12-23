@@ -5,7 +5,7 @@ import { run, type ActionName } from '../sim/actions.ts';
 import { CLOCKS, STYLES, SYSAPPS, WALLS } from '../three/screen.ts';
 import { blueprint, CONCEPTS, detect, facts, settle, stated, stronger } from './concepts.ts';
 import { balanceBays, BAYS, BAY_KEYS, caseFor, defHolo, hasBays, HOLO_LIMIT, HOLO_WHAT } from '../sim/rack.ts';
-import { canMirror, GEAR } from '../sim/gear.ts';
+import { canMirror, canWrap, FORMS, GEAR, isLand } from '../sim/gear.ts';
 import { parse } from './script.ts';
 
 /* ---------- Verbindung zu Claude ---------- */
@@ -34,7 +34,7 @@ const obj = (v: unknown): Obj => v && typeof v === 'object' && !Array.isArray(v)
 const clean = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 /** Lässt nur bekannte Felder in erlaubten Grenzen durch. Beim Ändern der Maße wächst das Display mit, der Rand bleibt gleich. */
 export function safeSpec(s: GameState, sp: ProductSpec, raw: unknown): Partial<ProductSpec> {
-  const r = obj(raw), L = limits(s, sp.cat), scr = screenSize(sp), land = ['laptop', 'desktop', 'monitor'].includes(sp.cat), o: Partial<ProductSpec> = clean({ w: num(r.w, L.w[0]!, L.w[1]!), h: num(r.h, L.h[0]!, L.h[1]!), d: num(r.d, L.d[0]!, L.d[1]!), bevel: num(r.bevel, 0, 18), bump: num(r.bump, 0.2, 8), wh: L.wh[1]! > 0 ? num(r.wh, L.wh[0]!, L.wh[1]!) : undefined, build: num(r.build, 1, 5), ip: num(r.ip, 0, 9), vent: typeof r.vent === 'boolean' ? r.vent : undefined, frame: one(r.frame, Object.keys(MATERIALS)), back: one(r.back, Object.keys(MATERIALS)), notch: one(r.notch, ['hole', 'pill', 'notch', 'drop', 'none']), cstyle: one(r.cstyle, ['round', 'soft', 'chamfer', 'sharp']) as ProductSpec['cstyle'], estyle: one(r.estyle, ['round', 'chamfer', 'flat']) as ProductSpec['estyle'] });
+  const r = obj(raw), L = limits(s, sp.cat), scr = screenSize(sp), land = isLand(sp.cat), o: Partial<ProductSpec> = clean({ w: num(r.w, L.w[0]!, L.w[1]!), h: num(r.h, L.h[0]!, L.h[1]!), d: num(r.d, L.d[0]!, L.d[1]!), bevel: num(r.bevel, 0, 18), bump: num(r.bump, 0.2, 8), wh: L.wh[1]! > 0 ? num(r.wh, L.wh[0]!, L.wh[1]!) : undefined, build: num(r.build, 1, 5), ip: num(r.ip, 0, 9), vent: typeof r.vent === 'boolean' ? r.vent : undefined, frame: one(r.frame, Object.keys(MATERIALS)), back: one(r.back, Object.keys(MATERIALS)), notch: one(r.notch, ['hole', 'pill', 'notch', 'drop', 'none']), cstyle: one(r.cstyle, ['round', 'soft', 'chamfer', 'sharp']) as ProductSpec['cstyle'], estyle: one(r.estyle, ['round', 'chamfer', 'flat']) as ProductSpec['estyle'] });
   const w = o.w ?? sp.w, h = o.h ?? sp.h, half = Math.min(w, h) / 2, screen = !!CATS[sp.cat].diag && sp.cat !== 'headset', rand = num(r.rand, 0.3, 25), inch = num(r.zoll, 1, 60);
   if (inch !== undefined && screen && r.w === undefined && r.h === undefined) { const k = inch / sp.diag; o.w = Math.max(L.w[0]!, Math.min(L.w[1]!, sp.w * k)); o.h = Math.max(L.h[0]!, Math.min(L.h[1]!, sp.h * k)); }
   if (screen && (o.w || o.h || rand !== undefined)) { const W = o.w ?? w, H = o.h ?? h, bx = rand ?? Math.max(0.5, (sp.w - scr.w) / 2), by = rand ?? Math.max(0.5, (sp.h - scr.h) / 2), a = Math.max(5, W - bx * 2), b = Math.max(5, H - by * 2); o.diag = +(Math.hypot(a, b) / 25.4).toFixed(2); o.ratio = +(land ? a / b : b / a).toFixed(4); }
@@ -45,10 +45,11 @@ export function safeSpec(s: GameState, sp: ProductSpec, raw: unknown): Partial<P
   if (r.front) { const q = obj(r.front); o.front = { ...sp.front, ...clean({ n: num(q.n, 1, 4), x: num(q.x, -1, 1), w: num(q.w, 4, sp.w * 0.7), h: num(q.h, 2, 14), y: num(q.y, 0.5, 20) }) }; if (o.front.n) o.front.n = Math.round(o.front.n); }
   if (hasBays(sp.cat) && Array.isArray(r.bays)) { const l: (Bay | null)[] = []; for (const x of r.bays.slice(0, 48)) { const q = obj(x), t = one(q.t, BAY_KEYS) as BayType | undefined; if (!t) { if (x === null) l.push(null); continue; } const B = BAYS[t], id = str(q.id), b: Bay = { t, n: Math.round(num(q.n, B.min, B.max) ?? B.def), ...(B.chip && s.components.some(c => c.id === id && c.kind === 'chip') ? { id } : {}) }; for (let i = Math.max(1, Math.min(48, Math.round(num(q.mal, 1, 48) ?? 1))); i > 0 && l.length < 48; i--) l.push({ ...b }); } if (l.some(Boolean)) { o.bays = l; if (r.w === undefined && r.h === undefined) Object.assign(o, caseFor(l.length, sp.cat)); } }
   if (sp.cat === 'holo' && r.holo) { const q = obj(r.holo), H = HOLO_LIMIT, pid = str(q.pid); o.holo = { ...(sp.holo ?? defHolo()), ...clean({ what: one(q.what, Object.keys(HOLO_WHAT)), text: str(q.text, 24) || undefined, pid: s.products.some(p => p.id === pid) ? pid : undefined, color: hex(q.color), size: num(q.size, H.size[0], H.size[1]), lumen: num(q.lumen, H.lumen[0], H.lumen[1]), pts: num(q.pts, H.pts[0], H.pts[1]), spin: num(q.spin, 0, 60), ...Object.fromEntries((['link', 'eye', 'ring'] as const).map(k => { const v = str(q[k]), t = s.products.find(p => p.id === v)?.spec.cat; return [k, t && (k === 'link' ? canMirror(t) : t === (k === 'eye' ? 'tracker' : 'ring')) ? v : undefined]; })) }) } as ProductSpec['holo']; }
-  if (Array.isArray(r.gear)) o.gear = r.gear.map(g => str(g)).filter(g => GEAR[sp.cat][g]); if (r.wrap === 'waterfall' && ['phone', 'tablet', 'desktop', 'monitor'].includes(sp.cat)) o.wrap = 'waterfall'; else if (r.wrap === null || r.wrap === false || r.wrap === 'none') o.wrap = undefined; const fl = num(r.fall, 0.15, 0.85); if (fl !== undefined) o.fall = fl;
+  if (Array.isArray(r.gear)) o.gear = r.gear.map(g => str(g)).filter(g => GEAR[sp.cat][g]); if (r.wrap === 'waterfall' && canWrap(sp.cat)) o.wrap = 'waterfall'; else if (r.wrap === null || r.wrap === false || r.wrap === 'none') o.wrap = undefined; const fl = num(r.fall, 0.15, 0.85); if (fl !== undefined) o.fall = fl;
   if (r.more) { const q = obj(r.more), m: NonNullable<ProductSpec['more']> = { ...sp.more }; for (const k of Object.keys(MORE) as (keyof typeof m)[]) { const n = num(q[k], 1, 50); if (n !== undefined) m[k] = Math.round(n) - 1; } o.more = m; }
   if (sp.cat === 'tower') { const g = one(r.grill, ['dots', 'slats', 'glass']) as ProductSpec['grill']; if (g) o.grill = g; for (const k of ['grips', 'wheels'] as const) if (typeof r[k] === 'boolean') o[k] = r[k]; }
-  if (sp.cat === 'monitor') { const v = one(r.stand, ['foot', 'arm', 'wall']) as ProductSpec['stand']; if (v) o.stand = v; const f = num(r.lift, 40, 400); if (f !== undefined) o.lift = f; }
+  if (sp.cat === 'fold') { const a = num(r.angle, 0, 180); if (a !== undefined) o.angle = a; } const form = one(r.form, (FORMS[sp.cat] ?? []).map(f => f[0])); if (form) o.form = form;
+  if (sp.cat === 'monitor' || sp.cat === 'tv') { const v = one(r.stand, sp.cat === 'tv' ? ['foot', 'wall'] : ['foot', 'arm', 'wall']) as ProductSpec['stand']; if (v) o.stand = v; const f = num(r.lift, 40, 400); if (f !== undefined) o.lift = f; }
   if (o.build) o.build = Math.round(o.build); if (o.ip !== undefined) o.ip = Math.round(o.ip); return o;
 }
 export function safeParams(s: GameState, kind: Kind, now: Params, raw: unknown): Params {
@@ -106,9 +107,11 @@ Nur server und tower (tower = Profi-Computer, Tower im Stil einer Workstation): 
 Nur holo: set.holo {what ${Object.entries(HOLO_WHAT).map(([k, n]) => `${k}=${n}`).join('|')}, pid Geräte-Kennung bei device, bei mirror: link Kennung des gespiegelten Geräts, eye Kennung eines tracker, ring Kennung eines ring (alle drei nötig, um das Bild in der Luft zu bedienen), text, color #rrggbb, size Höhe in mm 80-2000, lumen 200-30000, pts Mio. Bildpunkte 1-2000, spin Drehungen je Minute 0-60}
 set.more {battery|chip|cooling|memory|storage|speaker: Anzahl 1-50} baut dasselbe Teil mehrfach ein, zum Beispiel {"battery":2}. Mehr Teile brauchen ein größeres Gehäuse.
 set.gear [Kennungen] ist die vollständige Liste der Extras: ${Object.entries(GEAR).map(([c, l]) => `${c}: ${Object.entries(l).map(([k, g]) => `${k}=${g.name}`).join(', ')}`).join('; ')}
-phone, tablet, desktop, monitor: set.wrap "waterfall" (Display läuft randlos über alle Kanten) oder "none", set.fall 0.15-0.85
+set.form Bauform: ${Object.entries(FORMS).map(([c, l]) => `${c} ${l!.map(([k, n]) => `${k}=${n}`).join('|')}`).join('; ')}
+Nur fold: set.angle Öffnungswinkel 0-180, 180 ist ganz offen; w ist die aufgeklappte Breite, d die aufgeklappte Dicke
+phone, tablet, desktop, monitor, tv: set.wrap "waterfall" (Display läuft randlos über alle Kanten) oder "none", set.fall 0.15-0.85
 Nur tower: set.grill dots|slats|glass (Front gelocht, Lamellen, Glas), set.grips true|false (Griffe), set.wheels true|false (Rollen)
-Nur monitor: set.stand foot|arm|wall, set.lift 40-400
+Nur monitor und tv: set.stand foot|arm|wall, set.lift 40-400
 set.notch hole|pill|notch|drop|none, set.front: n 1-4, x -1 bis 1, w, h, y in mm
 parts, nur die zu ändernden Werte:
 ${fields(s)}

@@ -1,5 +1,5 @@
 /** Zentrales Datenmodell. Alles hier ist reines JSON und damit direkt speicherbar. */
-export type Cat = 'phone' | 'tablet' | 'laptop' | 'desktop' | 'watch' | 'headset' | 'headphones' | 'speaker' | 'accessory' | 'server' | 'holo' | 'monitor' | 'tower' | 'tracker' | 'ring';
+export type Cat = 'phone' | 'tablet' | 'laptop' | 'desktop' | 'watch' | 'headset' | 'headphones' | 'speaker' | 'accessory' | 'server' | 'holo' | 'monitor' | 'tower' | 'tracker' | 'ring' | 'fold' | 'glasses' | 'console' | 'tv' | 'drone' | 'robot';
 export type BayType = 'gpu' | 'cpu' | 'npu' | 'ram' | 'ssd' | 'net' | 'power' | 'cool';
 /** Ein Einschub im Server. id: eigener Chip, n: Menge */
 export interface Bay { t: BayType; n: number; id?: string }
@@ -27,10 +27,12 @@ export interface ProductSpec {
   w: number; h: number; d: number; corner: number; edge: number;
   frame: string; back: string; colors: string[];
   cam: { x: number; y: number; style: string; /** Größe der Objektive, Abstand, Hauptobjektiv, jeweils als Faktor */ s?: number; gap?: number; big?: number; flash?: boolean }; notch: string; /** Frontkamera: Anzahl, seitliche Lage (-1 bis 1), Breite, Höhe und Abstand zum oberen Displayrand in mm */ front?: { n?: number; x?: number; w?: number; h?: number; y?: number }; portSide: string;
-  layout: Partial<Record<Kind, XY>>; build: number; ip: number; osId: string; strap?: string; /** Sichtbare Kühlung auf der Rückseite */ vent?: boolean; /** Einschübe eines Servers, null ist frei */ bays?: (Bay | null)[]; holo?: Holo; /** Standfuß eines Displays und Abstand zum Tisch in mm */ stand?: 'foot' | 'arm' | 'wall'; lift?: number; /** Front, Tragegriffe und Rollen eines Profi-Computers */ grill?: 'dots' | 'slats' | 'glass'; grips?: boolean; wheels?: boolean; /** Display läuft über alle Kanten, fall: wie weit es an der Seite hinunterreicht */ wrap?: 'waterfall'; fall?: number; /** Besondere Ausstattung */ gear?: string[]; /** Zusätzliche gleiche Bauteile, zum Beispiel ein zweiter Akku */ more?: Partial<Record<Kind, number>>; /** Zusätzlicher Chip neben dem Hauptchip */ chip2?: string; art?: Stroke[]; /** Selbst gezeichneter Umriss, x und y im Wechsel von -0,5 bis 0,5 */ outline?: number[]; /** Eckenform und Kantenform; ohne Angabe weich gerundet */ cstyle?: 'round' | 'soft' | 'chamfer' | 'sharp'; estyle?: 'round' | 'chamfer' | 'flat'; /** Kantenmaß in mm */ bevel?: number; /** Eckenmaße einzeln: oben links, oben rechts, unten rechts, unten links */ corners?: number[]; /** Kamerahöhe in mm */ bump?: number;
+  layout: Partial<Record<Kind, XY>>; build: number; ip: number; osId: string; strap?: string; /** Bauform innerhalb einer Geräteart, zum Beispiel rund oder eckig */ form?: string; /** Öffnungswinkel eines Falt-Handys in Grad, 180 ist ganz offen */ angle?: number; /** Sichtbare Kühlung auf der Rückseite */ vent?: boolean; /** Einschübe eines Servers, null ist frei */ bays?: (Bay | null)[]; holo?: Holo; /** Standfuß eines Displays und Abstand zum Tisch in mm */ stand?: 'foot' | 'arm' | 'wall'; lift?: number; /** Front, Tragegriffe und Rollen eines Profi-Computers */ grill?: 'dots' | 'slats' | 'glass'; grips?: boolean; wheels?: boolean; /** Display läuft über alle Kanten, fall: wie weit es an der Seite hinunterreicht */ wrap?: 'waterfall'; fall?: number; /** Besondere Ausstattung */ gear?: string[]; /** Zusätzliche gleiche Bauteile, zum Beispiel ein zweiter Akku */ more?: Partial<Record<Kind, number>>; /** Zusätzlicher Chip neben dem Hauptchip */ chip2?: string; art?: Stroke[]; /** Selbst gezeichneter Umriss, x und y im Wechsel von -0,5 bis 0,5 */ outline?: number[]; /** Eckenform und Kantenform; ohne Angabe weich gerundet */ cstyle?: 'round' | 'soft' | 'chamfer' | 'sharp'; estyle?: 'round' | 'chamfer' | 'flat'; /** Kantenmaß in mm */ bevel?: number; /** Eckenmaße einzeln: oben links, oben rechts, unten rechts, unten links */ corners?: number[]; /** Kamerahöhe in mm */ bump?: number;
 }
 export type ProductStatus = 'draft' | 'dev' | 'ready' | 'announced' | 'live' | 'retired';
 export interface Review { day: number; name: string; stars: number; text: string; market: string }
+export interface Scene { title: string; text: string; shot: string; sec: number }
+export interface Film { scenes: Scene[]; music: string; mood: string }
 export interface Product {
   id: string; name: string; model: string; line: string; gen: number; desc: string; special: boolean; limit: number;
   spec: ProductSpec; status: ProductStatus; price: number; prices: Record<string, number>;
@@ -38,7 +40,7 @@ export interface Product {
   hype: number; preorders: Record<string, number>; waitlist: Record<string, number>;
   sold: number; soldBy: Record<string, number>; revenue: number; soldDays: number[];
   returns: number; defect: number; rating: number; ratings: number; reviews: Review[];
-  active: number; favorite: boolean; parent?: string; discount: number;
+  active: number; favorite: boolean; parent?: string; discount: number; /** Vorstellung als Film */ film?: Film; /** false: nimmt nicht am Verbund teil */ link?: boolean;
 }
 export interface Employee {
   id: string; name: string; dept: Dept; skill: number; exp: number; salary: number; sat: number; hours: number;
