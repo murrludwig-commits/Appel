@@ -2,6 +2,10 @@
 
 **Direkt spielen:** https://murrludwig-commits.github.io/Appel/ (Spielstände bleiben in deinem Browser)
 
+Ein kreatives Designstudio im Browser. Du zeichnest eigene Chips, formst Geräte in Millimetern, malst mit Stift, Finger oder Maus direkt auf das 3D-Modell und stellst alles in deinem begehbaren Store aus. Geld ist ausgeblendet und lässt sich in den Einstellungen in zwei Stufen zuschalten: erst nur verdienen, dann auch ausgeben. Mit beiden Stufen wird daraus die vollständige Unternehmenssimulation.
+
+## Unternehmenssimulation (optional)
+
 Eine Unternehmenssimulation im Browser. Du gründest einen Technikkonzern, entwirfst Geräte aus einzelnen Bauteilen, forschst, produzierst, vermarktest und verkaufst sie in deinem eigenen, begehbaren 3D-Flagship-Store. Alle anderen Bereiche steuerst du über eine Verwaltungsoberfläche.
 
 ## Starten

@@ -9,8 +9,13 @@ export type Scores = Record<Dim, number>;
 
 export interface ComponentDesign {
   id: string; name: string; kind: Kind; params: Params; origin: 'supplier' | 'own';
-  status: 'dev' | 'ready'; work: number; done: number; day: number; tier?: number;
+  status: 'dev' | 'ready'; work: number; done: number; day: number; tier?: number; plan?: ChipPlan;
 }
+/** Ein Strich auf dem Gerät. p: x, y, Druck im Wechsel, bezogen auf die längste Seite. */
+export interface Stroke { t: 'pen' | 'marker' | 'spray' | 'erase'; c: string; w: number; s: 0 | 1; p: number[] }
+/** Chip-Grundriss in Millimetern. Leitungen sind Punktlisten x, y. */
+export interface ChipBlock { t: string; x: number; y: number; w: number; h: number; /** Selbst gewählte Zahl der Kerne oder TOPS */ n?: number }
+export interface ChipPlan { w: number; h: number; blocks: ChipBlock[]; wires: number[][] }
 export interface XY { x: number; y: number }
 export interface ProductSpec {
   cat: Cat; tier: string; parts: Partial<Record<Kind, string>>;
@@ -18,7 +23,7 @@ export interface ProductSpec {
   w: number; h: number; d: number; corner: number; edge: number;
   frame: string; back: string; colors: string[];
   cam: { x: number; y: number; style: string }; notch: string; portSide: string;
-  layout: Partial<Record<Kind, XY>>; build: number; ip: number; osId: string; strap?: string;
+  layout: Partial<Record<Kind, XY>>; build: number; ip: number; osId: string; strap?: string; art?: Stroke[]; /** Selbst gezeichneter Umriss, x und y im Wechsel von -0,5 bis 0,5 */ outline?: number[]; /** Eckenform und Kantenform; ohne Angabe weich gerundet */ cstyle?: 'round' | 'soft' | 'chamfer' | 'sharp'; estyle?: 'round' | 'chamfer' | 'flat'; /** Kantenmaß in mm */ bevel?: number; /** Eckenmaße einzeln: oben links, oben rechts, unten rechts, unten links */ corners?: number[]; /** Kamerahöhe in mm */ bump?: number;
 }
 export type ProductStatus = 'draft' | 'dev' | 'ready' | 'announced' | 'live' | 'retired';
 export interface Review { day: number; name: string; stars: number; text: string; market: string }

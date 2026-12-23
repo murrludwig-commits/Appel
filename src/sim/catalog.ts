@@ -9,6 +9,12 @@ export const KIND_KEYS = Object.keys(KINDS) as Kind[];
 export interface Opt { v: string; label: string; tech?: string }
 export interface Field { key: string; label: string; unit?: string; type: 'range' | 'select' | 'bool'; min?: number; max?: number; step?: number; opts?: Opt[]; tech?: string; caps?: [string, number][] }
 /** caps: [Technologie, neues Maximum] – ohne Technologie gilt max. */
+/** Obergrenzen beim freien Gestalten, weit über dem heutigen Stand der Technik. */
+export const FREE_TECH = 'frei';
+export const FREE_MAX: Partial<Record<Kind, Record<string, number>>> = {
+  chip: { arch: 12, cpu: 512, gpu: 2000, npu: 20000, clock: 12 }, display: { ppi: 2400, hz: 1000, nits: 20000 }, camera: { lenses: 9, sensor: 2.5, mp: 1000, zoom: 100, fps: 960, isp: 10 }, battery: { charge: 1000, wireless: 300, cycles: 20000 },
+  cooling: { size: 12 }, speaker: { drivers: 24, watt: 600, tuning: 10 }, mic: { count: 24, anc: 10 }, ports: { count: 12 }, controls: { buttons: 8, haptic: 10 },
+};
 export const FIELDS: Record<Kind, Field[]> = {
   chip: [
     { key: 'node', label: 'Fertigung', type: 'select', opts: [{ v: '7', label: '7 nm' }, { v: '5', label: '5 nm' }, { v: '4', label: '4 nm' }, { v: '3', label: '3 nm', tech: 'node3' }, { v: '2', label: '2 nm', tech: 'node2' }, { v: '1.4', label: '1,4 nm', tech: 'node14' }, { v: '1', label: '1 nm', tech: 'node1' }] },

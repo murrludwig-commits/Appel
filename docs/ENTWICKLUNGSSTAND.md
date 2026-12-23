@@ -1,5 +1,13 @@
 # Entwicklungsstand
 
+## Designstudio
+
+- **Form:** Breite, Höhe und Dicke in Millimetern, Ecken rund, weich, 45° oder eckig (auch einzeln), Kanten rund, 45° oder glatt. Display und Akku wachsen auf Wunsch mit. Alternativ zeichnet man den Umriss frei.
+- **Zeichnen:** Stift, Marker, Airbrush und Radierer direkt auf dem 3D-Gerät, mit Stiftdruck.
+- **Chip-Studio:** Blöcke und Leitungen auf dem Silizium zeichnen, Kernzahlen direkt eingeben (bis 512 je CPU-Kernart, 2.000 GPU-Kerne, 20.000 TOPS), Fläche bis 60 × 60 mm.
+- **Bedienung:** Beim Ändern bleiben Blickwinkel und Zoom erhalten, die 3D-Ansicht bleibt neben den Reglern stehen.
+- **Store-Leistung:** Feste Teile werden zusammengefasst, Schatten nur bei Bedarf berechnet, die Auflösung passt sich laufend an. In der Testumgebung ohne Grafikkarte sank die Zahl der Zeichenaufrufe von rund 500 auf 45 bis 55.
+
 ## Funktioniert
 
 | Bereich | Umfang |

@@ -38,6 +38,10 @@ Spieler, KI-Manager und Testspieler nutzen dieselben Aktionen. Kein System kann 
 | `assistant.ts` | Hinweise, KI-Manager, Antworten, Auswertung von Kundenstimmen |
 | `newgame.ts` | Neues Spiel und Migration alter Spielstände |
 
+### Designstudio
+
+`sim/chip.ts` leitet aus dem gezeichneten Grundriss die Chipwerte ab, `three/chip3d.ts` zeichnet ihn. `three/geo.ts` baut Gehäuse mit freien Ecken und Kanten (`block`), `three/art.ts` projiziert Zeichnungen auf das Gerät, `three/merge.ts` fasst feste Teile des Stores zusammen. Die weiten Grenzen des freien Modus stehen in `FREE_MAX` (`sim/catalog.ts`) und `limits` (`sim/engineering.ts`).
+
 ## Speichern
 
 - **Lokal:** IndexedDB, alle 30 Sekunden und beim Verlassen. Bis zu sechs rotierende Sicherungen je Spielstand.

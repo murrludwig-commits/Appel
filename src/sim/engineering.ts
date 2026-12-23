@@ -1,5 +1,5 @@
 import type { Cat, ComponentDesign, Dim, GameState, Kind, Param, Params, Product, ProductSpec, Scores, XY } from './types.ts';
-import { CATS, DIM_KEYS, FEATURE, FIELDS, KINDS, KIND_KEYS, MATERIALS, PLATFORMS, SUPPLIER, TIER_NAMES, type Field } from './catalog.ts';
+import { CATS, DIM_KEYS, FEATURE, FIELDS, FREE_MAX, FREE_TECH, KINDS, KIND_KEYS, MATERIALS, PLATFORMS, SUPPLIER, TIER_NAMES, type Field } from './catalog.ts';
 import { clamp } from './rng.ts';
 
 /** Technisches Niveau „Oberklasse“ steigt jedes Jahr um 8 %. Alle Werte: 100 = Flaggschiff im Startjahr. */
@@ -7,7 +7,7 @@ export const frontier = (day: number) => Math.pow(1.08, day / 365);
 const has = (s: { tech: string[] }, t?: string) => !t || s.tech.includes(t);
 
 export function fieldMax(f: Field, tech: string[]): number {
-  let m = f.max ?? 0; for (const [t, v] of f.caps ?? []) if (tech.includes(t)) m = Math.max(m, v); return m;
+  let m = f.max ?? 0; for (const [t, v] of f.caps ?? []) if (tech.includes(t)) m = Math.max(m, v); if (tech.includes(FREE_TECH)) for (const k of KIND_KEYS) if (FIELDS[k].includes(f)) m = Math.max(m, FREE_MAX[k]?.[f.key] ?? 0); return m;
 }
 /** Prüft Parameter gegen den Forschungsstand und gibt die Verstöße im Klartext zurück. */
 export function checkParams(s: GameState, kind: Kind, p: Params): string[] {
@@ -41,6 +41,8 @@ export function getPart(s: GameState, id: string | undefined): ComponentDesign |
   if (id.startsWith('sup:')) { let c = supCache.get(id); if (!c) { const [, k, t, y] = id.split(':'); if (!(k! in SUPPLIER)) return null; c = supplierPart(k as Kind, +t!, +y!); supCache.set(id, c); } return c; }
   return s.components.find(c => c.id === id) ?? null;
 }
+/** Maßgrenzen einer Geräteart. Beim freien Gestalten deutlich weiter. */
+export function limits(s: { money?: number }, cat: Cat): { w: number[]; h: number[]; d: number[]; diag?: number[]; wh: number[]; ram: number[]; stor: number[] } { const C = CATS[cat]; if ((s.money ?? 2) >= 2) return C; const g = (r: readonly number[], a: number, b: number) => [+(r[0]! * a).toFixed(1), Math.round(r[1]! * b)], more = (l: readonly number[], to: number) => { const o = [...l]; while (o.at(-1)! > 0 && o.at(-1)! * 2 <= to) o.push(o.at(-1)! * 2); return o; }; return { w: g(C.w, 0.6, 1.7), h: g(C.h, 0.6, 1.7), d: g(C.d, 0.5, 2.6), ...(C.diag ? { diag: g(C.diag, 0.6, 1.8) } : {}), wh: g(C.wh, 0.5, 4), ram: more(C.ram, 2048), stor: more(C.stor, 65536) }; }
 export const yearOf = (s: { hour: number }) => Math.floor(s.hour / 24 / 365);
 export function partChoices(s: GameState, kind: Kind): ComponentDesign[] {
   const y = yearOf(s); return [...[0, 1, 2].map(t => getPart(s, `sup:${kind}:${t}:${y}`)!), ...s.components.filter(c => c.kind === kind && c.status === 'ready')];
@@ -55,8 +57,8 @@ export function evalComponent(kind: Kind, p: Params, supplier = false): CompStat
   switch (kind) {
     case 'chip': {
       const n = N(p.node) || 7, ag = 1 + 0.13 * (N(p.arch) - 1), c = N(p.cpu), g = N(p.gpu), t = N(p.npu), f = N(p.clock);
-      x.cpu = Math.pow(c, 0.62) * f * ag * 6.1 * Math.pow(3 / n, 0.08); x.gpu = g ? Math.pow(g, 0.85) * Math.sqrt(f) * ag * 9.6 : 0; x.npu = t;
-      x.area = (c * 2.6 + g * 4.5 + t * 0.35 + 25) * Math.pow(n / 3, 1.1) * (1 + 0.04 * (N(p.arch) - 1));
+      x.cpu = Math.pow(c, 0.62) * f * ag * 6.1 * Math.pow(3 / n, 0.08); x.gpu = g ? Math.pow(g, 0.85) * Math.sqrt(f) * ag * 9.6 : 0; x.npu = t; const bo = N(p.boost) || 1; x.cpu *= bo; x.gpu *= bo;
+      x.area = (c * 2.6 + g * 4.5 + t * 0.35 + 25) * Math.pow(n / 3, 1.1) * (1 + 0.04 * (N(p.arch) - 1)); if (N(p.die)) x.area = N(p.die);
       x.yield = Math.exp(-x.area * (n <= 2 ? 0.0024 : 0.0015));
       power = (c * 0.055 * Math.pow(f, 2.4) + g * 0.28 * Math.pow(f / 3.5, 1.5) + t * 0.025) * Math.pow(n / 3, 0.7);
       cost = x.area * idx({ 7: 0.1, 5: 0.17, 4: 0.2, 3: 0.28, 2: 0.4, 1.4: 0.55, 1: 0.8 }, p.node) / x.yield + 6;
@@ -127,7 +129,7 @@ export function partBox(s: GameState, sp: ProductSpec, k: Kind): [number, number
   const m = Math.min(sp.w, sp.h), pt = getPart(s, sp.parts[k]); const st = pt ? partStats(pt) : null;
   switch (k) {
     case 'chip': { const a = Math.sqrt(st?.x.area ?? 80) * 1.35; return [a, a]; } case 'cooling': return [m * 0.16 + (st?.x.vol ?? 1) * 1.5, m * 0.14 + (st?.x.vol ?? 1) * 1.5];
-    case 'battery': { const d = Math.max(2, Math.min(sp.d - 4.2, 9)); const area = sp.wh / (st?.x.density ?? 0.7) * 1000 / d; const w = Math.min(sp.w * 0.72, Math.sqrt(area * (sp.w / sp.h) * 1.1)); return [w, area / w]; }
+    case 'battery': { const d = Math.max(2, Math.min(sp.d - 4.2, 9)); const area = sp.wh / (st?.x.density ?? 0.7) * 1000 / d; const w = Math.min(sp.w * 0.72, Math.sqrt(area * (sp.w / sp.h) * 1.1)); return [w, Math.min(area / w, sp.h * 0.74)]; }
     case 'camera': { const l = st?.x.lenses ?? 1; const q = 7 + (st?.x.sensor ?? 0.4) * 8; return [q * Math.min(2, l) * 1.05, q * Math.ceil(l / 2) * 1.05]; }
     case 'memory': return [12, 10]; case 'storage': return [11, 13]; case 'speaker': return [m * 0.2, m * 0.11]; case 'mic': return [4, 3]; case 'radio': return [m * 0.16, m * 0.1]; case 'sensors': return [m * 0.13, 4]; case 'ports': return [9, 7]; case 'controls': return [3, 16]; default: return [10, 10];
   }
@@ -234,7 +236,7 @@ export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = f
 const evCache = new WeakMap<Product, { k: string; v: Evaluation }>();
 export function evalProduct(s: GameState, p: Product): Evaluation {
   const os = s.os.find(o => o.id === p.spec.osId), v = os?.versions.find(x => x.id === os.live); const day = Math.floor(s.hour / 24);
-  const k = `${s.id}|${p.status === 'draft' || (s.money ?? 2) < 2 ? JSON.stringify(p.spec) + p.testing : ''}|${day >> 2}|${v?.id}|${v?.bugs.toFixed(0)}|${s.patents.length}|${s.tech.length}|${p.status}|${p.testing}`;
+  const k = `${s.id}|${p.status === 'draft' || (s.money ?? 2) < 2 ? JSON.stringify(p.spec, (k, v) => k === 'art' || k === 'outline' ? undefined : v) + p.testing : ''}|${day >> 2}|${v?.id}|${v?.bugs.toFixed(0)}|${s.patents.length}|${s.tech.length}|${(s.money ?? 2) < 2 ? s.nextId : ''}|${p.status}|${p.testing}`;
   const h = evCache.get(p); if (h && h.k === k) return h.v; const e = evaluate(s, p.spec, p.testing, !!p.parent); evCache.set(p, { k, v: e }); return e;
 }
 

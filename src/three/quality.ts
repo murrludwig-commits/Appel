@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import type { Quality } from '../app/store.ts';
 export interface Q { level: 'low' | 'medium' | 'high' | 'ultra'; dpr: number; shadows: number; bloom: boolean; mirror: number; people: number; detail: number; glass: boolean; beams: boolean; screenPx: number }
 const L: Record<Q['level'], Omit<Q, 'level'>> = {
-  low: { dpr: 1, shadows: 0, bloom: false, mirror: 0, people: 6, detail: 3, glass: false, beams: false, screenPx: 192 },
-  medium: { dpr: 1.4, shadows: 1024, bloom: false, mirror: 0, people: 12, detail: 4, glass: false, beams: true, screenPx: 256 },
-  high: { dpr: 1.75, shadows: 2048, bloom: true, mirror: 0.5, people: 20, detail: 6, glass: false, beams: true, screenPx: 384 },
-  ultra: { dpr: 2, shadows: 4096, bloom: true, mirror: 1, people: 32, detail: 8, glass: true, beams: true, screenPx: 512 },
+  low: { dpr: 1, shadows: 0, bloom: false, mirror: 0, people: 3, detail: 3, glass: false, beams: false, screenPx: 192 },
+  medium: { dpr: 1.25, shadows: 1024, bloom: false, mirror: 0, people: 5, detail: 4, glass: false, beams: false, screenPx: 256 },
+  high: { dpr: 1.75, shadows: 2048, bloom: true, mirror: 0.5, people: 10, detail: 6, glass: false, beams: true, screenPx: 384 },
+  ultra: { dpr: 2, shadows: 4096, bloom: true, mirror: 1, people: 18, detail: 8, glass: true, beams: true, screenPx: 512 },
 };
 export function resolveQuality(q: Quality): Q {
   if (q !== 'auto') return { level: q, ...L[q] }; const cores = navigator.hardwareConcurrency || 4, mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 8, touch = matchMedia('(pointer: coarse)').matches; const lv: Q['level'] = cores <= 3 || mem <= 3 ? 'low' : touch || cores <= 6 ? 'medium' : 'high'; return { level: lv, ...L[lv] };
