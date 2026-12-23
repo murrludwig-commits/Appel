@@ -36,3 +36,4 @@ label.f{display:grid;gap:3px;font-size:14px}label.f>span{display:flex;justify-co
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @keyframes osin{from{transform:scale(.86);opacity:0}}@keyframes osdown{from{transform:translateY(-100%)}}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:560px){.bar .speeds{flex:1 0 100%}.bar .speeds button{flex:1}}@media(pointer:coarse){.hud.bc{bottom:150px}}

@@ -9,12 +9,13 @@ export type Quality = 'auto' | 'low' | 'medium' | 'high' | 'ultra';
 interface Settings { quality: Quality; theme: 'auto' | 'light' | 'dark'; favs: string[]; tiles: string[]; seenIntro: boolean; sound: boolean }
 const DEF: Settings = { quality: 'auto', theme: 'auto', favs: ['products', 'store', 'production'], tiles: ['cash', 'profit', 'units', 'value'], seenIntro: false, sound: true };
 const read = (): Settings => { try { return { ...DEF, ...JSON.parse(localStorage.getItem('flagship:settings') ?? '{}') }; } catch { return { ...DEF }; } };
+const readRev = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem('flagship:rev') ?? '{}'); } catch { return {}; } };
 export interface Toast { id: number; ok: boolean; text: string }
 /** Spielstunden pro echter Sekunde */
-export const SPEEDS: [number, string, string][] = [[1 / 3600, 'Echtzeit', 'Eine Sekunde ist eine Sekunde.'], [0.25, 'Store-Tempo', 'Ein Tag dauert 96 Sekunden.'], [3, 'Normal', 'Ein Tag dauert 8 Sekunden.'], [12, 'Schnell', 'Ein Tag dauert 2 Sekunden.'], [48, 'Zeitraffer', 'Zwei Tage pro Sekunde.']];
+export const SPEEDS: [number, string, string][] = [[1 / 3600, 'Echtzeit', 'Eine Sekunde ist eine Sekunde.'], [0.1, 'Store-Tempo', 'Ein Tag dauert vier Minuten.'], [3, 'Normal', 'Ein Tag dauert 8 Sekunden.'], [12, 'Schnell', 'Ein Tag dauert 2 Sekunden.'], [48, 'Zeitraffer', 'Zwei Tage pro Sekunde.']];
 
 class App {
-  game: GameState | null = null; settings = read(); toasts: Toast[] = []; page = 'dashboard'; arg = ''; user: string | null = null; cloudRev: Record<string, number> = {}; cloudState: 'off' | 'ok' | 'error' | 'conflict' = 'off'; saveError = ''; lastSave = 0;
+  game: GameState | null = null; settings = read(); toasts: Toast[] = []; page = 'dashboard'; arg = ''; user: string | null = null; cloudRev: Record<string, number> = readRev(); cloudState: 'off' | 'ok' | 'error' | 'conflict' = 'off'; saveError = ''; lastSave = 0;
   private subs = new Set<() => void>(); private n = 0; private last = 0; private dirty = false; private timer = 0; private savedAt = 0; private saving = false; private cloudAt = 0; private cloudBusy = false;
   sub(f: () => void): () => void { this.subs.add(f); return () => this.subs.delete(f); }
   emit(): void { for (const f of this.subs) f(); }
@@ -27,6 +28,8 @@ class App {
   }
   act<K extends ActionName>(fn: K, ...args: Parameters<(typeof A)[K]> extends [GameState, ...infer R] ? R : never): Res { if (!this.game) return { ok: false, msg: '' }; const r = run(this.game, fn, args as unknown[]); if (r.msg && r.msg !== 'Gespeichert.' && r.msg !== 'Linie aktualisiert.') this.toast(r.msg, r.ok); else if (!r.ok) this.toast(r.msg, false); this.emit(); return r; }
   exec(c: { fn: ActionName; args: unknown[] }): Res { const r = run(this.game!, c.fn, c.args); this.toast(r.msg, r.ok); this.emit(); return r; }
+  /** Merkt sich dauerhaft, auf welchem Serverstand der lokale Spielstand aufbaut. */
+  setRev(id: string, rev: number): void { this.cloudRev[id] = rev; try { localStorage.setItem('flagship:rev', JSON.stringify(this.cloudRev)); } catch { /* dann fragt die App beim nächsten Start einmal nach */ } }
   toast(text: string, ok = true): void { const t = { id: Math.random(), ok, text }; this.toasts = [...this.toasts.slice(-2), t]; this.emit(); setTimeout(() => { this.toasts = this.toasts.filter(x => x !== t); this.emit(); }, ok ? 3800 : 5500); }
   go(page: string, arg = ''): void { this.page = page; this.arg = arg; this.emit(); document.querySelector('main')?.scrollTo(0, 0); }
   set(p: Partial<Settings>): void { this.settings = { ...this.settings, ...p }; try { localStorage.setItem('flagship:settings', JSON.stringify(this.settings)); } catch { /* ohne Speicher gelten Einstellungen nur für diese Sitzung */ } this.theme(); this.emit(); }
@@ -36,7 +39,7 @@ class App {
   async quit(): Promise<void> { await this.save(); this.game = null; this.emit(); }
   setSpeed(v: number): void { const g = this.game; if (!g || g.bankrupt) return; if (v === 0) g.paused = !g.paused; else { g.speed = v; g.paused = false; } this.emit(); }
   async save(): Promise<void> { const g = this.game; if (!g || this.saving) return; this.saving = true; try { await putSave(g); this.saveError = ''; this.lastSave = Date.now(); } catch (e) { this.saveError = e instanceof Error ? e.message : 'Speichern fehlgeschlagen'; } finally { this.saving = false; } if (this.user && Date.now() - this.cloudAt > 55000) await this.cloudSave(); }
-  async cloudSave(force = false): Promise<void> { const g = this.game; if (!g || !this.user || this.cloudBusy) return; this.cloudBusy = true; this.cloudAt = Date.now(); try { const m = metaOf(g), r = await api<{ rev: number }>(`/saves/${g.id}`, 'PUT', { data: g, title: m.title, info: m.info, rev: this.cloudRev[g.id] ?? 0, force }); this.cloudRev[g.id] = r.rev; this.cloudState = 'ok'; } catch (e) { this.cloudState = e instanceof ApiError && e.code === 409 ? 'conflict' : 'error'; if (e instanceof ApiError && e.code === 401) { this.user = null; this.cloudState = 'off'; } } finally { this.cloudBusy = false; } this.emit(); }
+  async cloudSave(force = false): Promise<void> { const g = this.game; if (!g || !this.user || this.cloudBusy) return; this.cloudBusy = true; this.cloudAt = Date.now(); try { const m = metaOf(g), r = await api<{ rev: number }>(`/saves/${g.id}`, 'PUT', { data: g, title: m.title, info: m.info, rev: this.cloudRev[g.id] ?? 0, force }); this.setRev(g.id, r.rev); this.cloudState = 'ok'; } catch (e) { this.cloudState = e instanceof ApiError && e.code === 409 ? 'conflict' : 'error'; if (e instanceof ApiError && e.code === 401) { this.user = null; this.cloudState = 'off'; } } finally { this.cloudBusy = false; } this.emit(); }
 }
 export const app = new App();
 export function useApp(): App { const [, f] = useReducer((x: number) => x + 1, 0); useEffect(() => app.sub(() => f(0)), []); return app; }

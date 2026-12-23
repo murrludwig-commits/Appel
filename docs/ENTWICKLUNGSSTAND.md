@@ -1,0 +1,44 @@
+# Entwicklungsstand
+
+## Funktioniert
+
+| Bereich | Umfang |
+|---|---|
+| Fundament | Konten, lokale und zentrale Spielstände, Sicherungen, Konfliktschutz, Export, Migration, Fehlerprotokoll |
+| Produkte | 9 Kategorien, Modellstufen, Generationen, Sondereditionen, Namensvorschläge, Vergleich im echten Größenverhältnis |
+| Hardware | 13 Bauteilarten, eigene Bauteile, Innenaufbau, Wärme, Laufzeit, Kosten, Ausfälle |
+| Design | Maße, Radien, Materialien, Farben, Kameraform, Explosionsansicht |
+| Software | Eigene Systeme mit bedienbarer Vorschau, Versionen, Beta, Rollback, Dienste, App-Baukasten mit Skriptsprache |
+| Forschung | 51 Technologien, eigene Erfindungen mit Risiko und Patenten |
+| Unternehmen | 12 Abteilungen, einzelne Mitarbeiter, Bewerbungen, Gespräche, KI-Manager |
+| Produktion | Werke, Linien, Wartung, Prüfung, Auftragsfertiger, Lieferketten |
+| Finanzen | Hauptbuch, Bilanz, Steuern, Kredite, Beteiligungen, Insolvenz und Rettung |
+| Markt | 14 Märkte, 6 Käufergruppen, Währungen, Zölle, Konjunktur, Ereignisse, Trends |
+| Konkurrenz | 6 Unternehmen mit nachvollziehbarem Entscheidungsprotokoll |
+| Marketing | Kampagnen, Werbestudio mit Foto und Video, Bundles, Keynotes, Kalender |
+| Store | Begehbar, bis zu 3 Etagen und 4 Größen, freies Einrichten, Kunden, Beratung, Kamerafahrt, 4 Grafikstufen |
+| Online-Store | Konfigurator, Wunschliste, Vorbestellung, Bestellstatus, Rückgabe, Beratung, 5 Sprachen |
+| Service | Anfragen, Reparaturen, Garantie, Kulanz, Ersatzteile |
+
+## Geprüft
+
+- 24 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
+- Browsertests in Chromium: alle Seiten am Desktop, zwölf Ansichten im Handyformat, vollständiger Spielablauf mit Konto, Export und Import.
+- Der Browsertest lief mit Software-Rendering. **Bildraten auf echten Grafikkarten, Handys und Tablets sind nicht gemessen**, ebenso andere Browser.
+
+## Bekannte Grenzen
+
+- **Grafik:** Alle Modelle entstehen aus Programmcode, ohne gescannte Materialien oder gekaufte Figuren. Das Ergebnis ist sauber und stimmig, aber nicht fotorealistisch. Figuren wirken stilisiert.
+- **Kein Raytracing.** Spiegelungen kommen aus einer Umgebungstextur und in den hohen Stufen aus einem Bodenspiegel.
+- **KI:** Assistent und Manager arbeiten mit festen, nachvollziehbaren Regeln auf den Spieldaten. Es ist kein Sprachmodell angebunden.
+- **Freies Gestalten** heißt: Regler für Form, Maße, Material und Bauteile. Freies Modellieren einzelner Flächen gibt es nicht.
+- **Sprachen:** Der Online-Store ist in fünf Sprachen verfügbar, die Verwaltung nur auf Deutsch. Einzelne Texte im Online-Store sind noch deutsch.
+- **Kundenbewertungen und Einzelkunden:** Käufe weltweit werden nach Käufergruppen berechnet. Einzeln simuliert sind nur die Besucher des Flagship-Stores.
+- **Mehrspieler** gibt es nicht.
+
+## Sinnvolle nächste Schritte
+
+1. Messung auf echten Geräten, danach gezielte Optimierung.
+2. Hochwertige Figuren und Materialien als Modelldateien einbinden.
+3. Optional ein Sprachmodell für den Assistenten anbinden.
+4. Balancing nach echtem Spielfeedback, besonders in späten Jahren.

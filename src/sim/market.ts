@@ -180,7 +180,7 @@ function visit(s: GameState, h: number, show: Product[], till: boolean, weight: 
   else if (bu > -0.55 && s.store.staff > 0) { v.decision = 'beratung'; v.pending = true; v.reason = `Schwankt bei ${best.name} und möchte Beratung.`; }
   else { const pr = priceIn(best, 'de'), b = v.budget; v.reason = pr > b ? `${best.name} liegt über dem Budget von ${money(b)}.` : `${DIMS[extremes(evalProduct(s, best).scores, best.spec.cat, frontier(dayOf(s))).worst]} von ${best.name} überzeugt nicht.`; }
   s.store.visits.push(v); /* Beratungen, die der Spieler nicht übernimmt, erledigt das Store-Team. */
-  const old = s.store.visits.filter(x => x.pending && s.hour - x.hour > 3); for (const x of old) resolveAdvice(s, x, x.productId, 0.2 + Math.min(0.5, s.store.staff * 0.06)); if (s.store.visits.length > CONTENT_LIMIT.visits) s.store.visits.splice(0, s.store.visits.length - CONTENT_LIMIT.visits);
+  const old = s.store.visits.filter(x => x.pending && s.hour - x.hour > 6); for (const x of old) resolveAdvice(s, x, x.productId, 0.2 + Math.min(0.5, s.store.staff * 0.06)); if (s.store.visits.length > CONTENT_LIMIT.visits) s.store.visits.splice(0, s.store.visits.length - CONTENT_LIMIT.visits);
 }
 export function storeSale(s: GameState, h: Person | undefined, p: Product, q: number): boolean {
   if ((s.stock[p.id] ?? 0) < q) return false; const net = sellUnits(s, p, 'de', q, false, 'store'); if (net <= 0) return false; s.store.buysToday += q; s.store.revToday += net; if (h) { h.owned.push({ p: p.id, day: dayOf(s), sat: clamp(p.rating || 3.7, 1, 5) }); if (h.owned.length > 6) h.owned.shift(); h.brand = clamp(h.brand + ((p.rating || 3.7) - 3.4) * 0.15, -1, 1.2); } return true;
