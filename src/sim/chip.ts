@@ -20,10 +20,27 @@ export const inside = (p: ChipPlan, b: ChipBlock) => b.x >= -1e-6 && b.y >= -1e-
 export const blockAt = (p: ChipPlan, x: number, y: number, tol = 0) => p.blocks.findIndex(b => x >= b.x - tol && x <= b.x + b.w + tol && y >= b.y - tol && y <= b.y + b.h + tol);
 /** Verbundene Blockpaare. Eine Leitung zählt, wenn beide Enden auf verschiedenen Blöcken liegen. */
 export function links(p: ChipPlan): [number, number, number][] { const o: [number, number, number][] = []; for (const w of p.wires) { const a = blockAt(p, w[0]!, w[1]!, 0.25), b = blockAt(p, w.at(-2)!, w.at(-1)!, 0.25); let l = 0; for (let i = 2; i < w.length; i += 2) l += Math.hypot(w[i]! - w[i - 2]!, w[i + 1]! - w[i - 1]!); if (a >= 0 && b >= 0 && a !== b) o.push([a, b, l]); } return o; }
+export const MAX_DIE = 200;
+/** Verschiebt Leitungsenden mit ihren Blöcken und hält gerade Leitungen gerade. */
+function follow(p: ChipPlan, blocks: ChipBlock[]): number[][] {
+  const r = (v: number) => Math.round(v * 10) / 10; return p.wires.map(l => { const n = [...l]; for (const e of [0, l.length - 2]) { const i = blockAt(p, l[e]!, l[e + 1]!, 0.25), o = p.blocks[i], b = blocks[i]; if (!o || !b) continue; const x = r(Math.max(b.x, Math.min(b.x + b.w, l[e]! + b.x - o.x))), y = r(Math.max(b.y, Math.min(b.y + b.h, l[e + 1]! + b.y - o.y))), q = e ? e - 2 : 2; if (x === l[e] && y === l[e + 1]) continue; if (l.length > 4) { if (Math.abs(l[q]! - l[e]!) < 1e-6) n[q] = x; else if (Math.abs(l[q + 1]! - l[e + 1]!) < 1e-6) n[q + 1] = y; } n[e] = x; n[e + 1] = y; }
+    return n; });
+}
+/** Setzt einen Block genau dorthin, wo er gezeichnet wurde. Was im Weg liegt, rückt zur Seite, und die Fläche wächst mit. k = −1: neuer Block. */
+export function settle(p: ChipPlan, g: ChipBlock, k: number): ChipPlan | null {
+  const r = (v: number) => Math.round(v * 10) / 10, me: ChipBlock = { ...g, w: r(Math.max(0.6, g.w)), h: r(Math.max(0.6, g.h)), x: r(Math.max(0, g.x)), y: r(Math.max(0, g.y)) }, at = k < 0 ? p.blocks.length : k, out = [...p.blocks]; out[at] = me; const fix: ChipBlock[] = [me], todo: number[] = [];
+  out.forEach((b, i) => { if (i !== at) (hits(b, me) ? todo : fix).push((hits(b, me) ? i : b) as never); });
+  for (const i of todo) { const b = out[i]!, xs = [b.x, 0, ...fix.flatMap(f => [f.x + f.w, f.x - b.w])], ys = [b.y, 0, ...fix.flatMap(f => [f.y + f.h, f.y - b.h])]; let best = b, low = Infinity; for (const x of xs) for (const y of ys) { if (x < -1e-6 || y < -1e-6) continue; const over = Math.max(0, x + b.w - p.w) + Math.max(0, y + b.h - p.h), d = Math.hypot(x - b.x, y - b.y) + over * 3; if (d >= low) continue; const c = { ...b, x: Math.max(0, r(x)), y: Math.max(0, r(y)) }; if (!fix.some(f => hits(f, c))) { low = d; best = c; } } out[i] = best; fix.push(best); }
+  const w = r(Math.max(p.w, ...out.map(b => b.x + b.w))), h = r(Math.max(p.h, ...out.map(b => b.y + b.h))); return w > MAX_DIE || h > MAX_DIE ? null : { ...p, w, h, blocks: out, wires: follow(p, out) };
+}
+/** Vergrößert oder verkleinert den ganzen Grundriss. Feste Kernzahlen bleiben. */
+export function scalePlan(p: ChipPlan, fx: number, fy = fx): ChipPlan { const r = (v: number) => Math.round(v * 100) / 100; return { ...p, w: r(p.w * fx), h: r(p.h * fy), blocks: p.blocks.map(b => ({ ...b, x: r(b.x * fx), y: r(b.y * fy), w: r(b.w * fx), h: r(b.h * fy) })), wires: p.wires.map(l => l.map((v, i) => r(v * (i % 2 ? fy : fx)))) }; }
+/** Faktor, um den die Fläche wachsen muss, damit alle Kerne in üblicher Dichte Platz haben. */
+export function needScale(p: ChipPlan, node: number, arch: number): number { let f = 0; for (const b of p.blocks) if (BLOCKS[b.t]!.compute && b.n) f = Math.max(f, b.n / autoUnits(b, node, arch)); return Math.sqrt(f); }
 export function units(b: ChipBlock, node: number, arch: number): number { return b.n ?? autoUnits(b, node, arch); }
 /** So viele Einheiten passen bei üblicher Dichte auf die Fläche. */
 export function autoUnits(b: ChipBlock, node: number, arch: number): number { const a = area(b) / scale(node, arch); return b.t === 'p' ? Math.max(1, Math.round(a / 3.6)) : b.t === 'e' ? Math.max(1, Math.round(a / 1.3)) : b.t === 'g' ? Math.max(1, Math.round(a / 4.5)) : b.t === 'n' ? Math.max(5, Math.round(a / 0.35 / 5) * 5) : +(a * 1.6).toFixed(1); }
-export const unitText = (b: ChipBlock, node: number, arch: number) => { const u = units(b, node, arch); return b.t === 'n' ? `${u} TOPS` : b.t === 'c' ? `${u.toLocaleString('de-DE')} MB` : ['p', 'e', 'g'].includes(b.t) ? `${u} ${u === 1 ? 'Kern' : 'Kerne'}` : ''; };
+export const unitText = (b: ChipBlock, node: number, arch: number) => { const u = units(b, node, arch); return b.t === 'n' ? `${u.toLocaleString('de-DE')} TOPS` : b.t === 'c' ? `${u.toLocaleString('de-DE')} MB` : ['p', 'e', 'g'].includes(b.t) ? `${u.toLocaleString('de-DE')} ${u === 1 ? 'Kern' : 'Kerne'}` : ''; };
 export interface ChipResult { params: Params; tips: string[]; temp: number; used: number; linked: number; cache: number }
 /** Leitet aus dem gezeichneten Grundriss die technischen Werte ab. max begrenzt auf den Stand der Technik. */
 export function deriveChip(p: ChipPlan, base: Params, max: { cpu: number; gpu: number; npu: number }): ChipResult {
@@ -47,7 +64,7 @@ export const SOLO: { role: 'gpu' | 'cpu' | 'npu'; name: string; text: string; no
 ];
 /** Vorlagen als Ausgangspunkt. */
 export const TEMPLATES: { name: string; node: string; plan: () => ChipPlan }[] = [
-  { name: 'Handy', node: '3', plan: () => make(10, 10) }, { name: 'Laptop, 24 GPU-Kerne', node: '3', plan: () => make(16, 14, 24, 12) }, { name: 'Profi, 80 GPU-Kerne', node: '2', plan: () => make(24, 20, 80, 24) }, { name: 'Extrem, 500 GPU-Kerne', node: '1', plan: () => make(36, 30, 500, 64) },
+  { name: 'Handy', node: '3', plan: () => make(10, 10) }, { name: 'Laptop, 24 GPU-Kerne', node: '3', plan: () => make(16, 14, 24, 12) }, { name: 'Profi, 80 GPU-Kerne', node: '2', plan: () => make(24, 20, 80, 24) }, { name: 'Extrem, 500 GPU-Kerne', node: '1', plan: () => make(36, 30, 500, 64) }, { name: 'Gigant, 10.000 GPU-Kerne', node: '0.5', plan: () => make(90, 76, 10000, 512) },
 ];
 function make(w: number, h: number, gpu?: number, cpu?: number): ChipPlan { const f = (t: string, x: number, y: number, a: number, b: number, n?: number): ChipBlock => { const r = (v: number) => Math.round(v * 10) / 10; return { t, x: r(x * w), y: r(y * h), w: r(a * w), h: r(b * h), ...(n ? { n } : {}) }; }, P = (l: number[]) => l.map((v, i) => Math.round(v * (i % 2 ? h : w) * 10) / 10); return { w, h, blocks: [f('p', 0.05, 0.05, 0.38, 0.28, cpu), f('e', 0.05, 0.54, 0.25, 0.2), f('c', 0.05, 0.36, 0.38, 0.15), f('g', 0.47, 0.05, 0.48, 0.48, gpu), f('n', 0.34, 0.56, 0.27, 0.18), f('m', 0.05, 0.78, 0.56, 0.17), f('i', 0.65, 0.57, 0.3, 0.38)], wires: [P([0.24, 0.28, 0.24, 0.42]), P([0.17, 0.58, 0.17, 0.46]), P([0.55, 0.5, 0.55, 0.545, 0.32, 0.545, 0.32, 0.82]), P([0.48, 0.7, 0.48, 0.82])] }; }
 export const starterPlan = (): ChipPlan => TEMPLATES[0]!.plan();

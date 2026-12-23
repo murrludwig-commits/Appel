@@ -9,8 +9,8 @@ export const BAYS: Record<BayType, { name: string; short: string; text: string; 
   ram: { name: 'Arbeitsspeicher', short: 'RAM', text: 'Bestimmt, wie große KI-Modelle hineinpassen.', unit: 'GB', min: 64, max: 8192, def: 1024, step: 64, color: '#49d18a' },
   ssd: { name: 'Speicherplatten', short: 'SSD', text: 'Platz für Daten, Modelle und Sicherungen.', unit: 'TB', min: 1, max: 1024, def: 60, step: 1, color: '#e8c14a' },
   net: { name: 'Netzwerk', short: 'Netz', text: 'Verbindet den Server mit Geräten und anderen Servern.', unit: 'Gbit/s', min: 10, max: 1600, def: 400, step: 10, color: '#4fd6d6' },
-  power: { name: 'Netzteil', short: 'Strom', text: 'Versorgt alles mit Strom. Zwei teilen sich die Last.', unit: 'W', min: 200, max: 20000, def: 1200, step: 100, color: '#f0f0ec' },
-  cool: { name: 'Kühlung', short: 'Kühler', text: 'Lüfter und Wasserkreislauf, damit die Leistung hält.', unit: 'W', min: 200, max: 20000, def: 1200, step: 100, color: '#6fc3ff' },
+  power: { name: 'Netzteil', short: 'Strom', text: 'Versorgt alles mit Strom. Zwei teilen sich die Last.', unit: 'W', min: 200, max: 1000000, def: 1200, step: 100, color: '#f0f0ec' },
+  cool: { name: 'Kühlung', short: 'Kühler', text: 'Lüfter und Wasserkreislauf, damit die Leistung hält.', unit: 'W', min: 200, max: 1000000, def: 1200, step: 100, color: '#6fc3ff' },
 };
 export const BAY_KEYS = Object.keys(BAYS) as BayType[];
 export const isChipBay = (t: BayType) => !!BAYS[t].chip;

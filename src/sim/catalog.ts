@@ -12,12 +12,12 @@ export interface Field { key: string; label: string; unit?: string; type: 'range
 /** Obergrenzen beim freien Gestalten, weit über dem heutigen Stand der Technik. */
 export const FREE_TECH = 'frei';
 export const FREE_MAX: Partial<Record<Kind, Record<string, number>>> = {
-  chip: { arch: 12, cpu: 512, gpu: 2000, npu: 20000, clock: 12 }, display: { ppi: 2400, hz: 1000, nits: 20000 }, camera: { lenses: 9, sensor: 2.5, mp: 1000, zoom: 100, fps: 960, isp: 10 }, battery: { charge: 1000, wireless: 300, cycles: 20000 },
+  chip: { arch: 50, cpu: 100000, gpu: 100000, npu: 1000000, clock: 30 }, display: { ppi: 2400, hz: 1000, nits: 20000 }, camera: { lenses: 9, sensor: 2.5, mp: 1000, zoom: 100, fps: 960, isp: 10 }, battery: { charge: 1000, wireless: 300, cycles: 20000 },
   cooling: { size: 12 }, speaker: { drivers: 24, watt: 600, tuning: 10 }, mic: { count: 24, anc: 10 }, ports: { count: 12 }, controls: { buttons: 8, haptic: 10 },
 };
 export const FIELDS: Record<Kind, Field[]> = {
   chip: [
-    { key: 'node', label: 'Fertigung', type: 'select', opts: [{ v: '7', label: '7 nm' }, { v: '5', label: '5 nm' }, { v: '4', label: '4 nm' }, { v: '3', label: '3 nm', tech: 'node3' }, { v: '2', label: '2 nm', tech: 'node2' }, { v: '1.4', label: '1,4 nm', tech: 'node14' }, { v: '1', label: '1 nm', tech: 'node1' }] },
+    { key: 'node', label: 'Fertigung', type: 'select', opts: [{ v: '7', label: '7 nm' }, { v: '5', label: '5 nm' }, { v: '4', label: '4 nm' }, { v: '3', label: '3 nm', tech: 'node3' }, { v: '2', label: '2 nm', tech: 'node2' }, { v: '1.4', label: '1,4 nm', tech: 'node14' }, { v: '1', label: '1 nm', tech: 'node1' }, { v: '0.7', label: '0,7 nm', tech: FREE_TECH }, { v: '0.5', label: '0,5 nm', tech: FREE_TECH }, { v: '0.2', label: '0,2 nm', tech: FREE_TECH }] },
     { key: 'arch', label: 'Architektur-Generation', type: 'range', min: 1, max: 1, step: 1, caps: [['arch2', 2], ['arch3', 3], ['arch4', 4], ['arch5', 6]] },
     { key: 'cpu', label: 'CPU-Kerne', type: 'range', min: 0, max: 12, step: 1, caps: [['arch2', 16], ['arch3', 24], ['arch4', 32]] },
     { key: 'gpu', label: 'GPU-Kerne', type: 'range', min: 0, max: 12, step: 1, caps: [['arch2', 24], ['arch3', 48], ['arch4', 80]] },

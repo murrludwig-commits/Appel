@@ -2,7 +2,7 @@ import type { Cat, ComponentDesign, Dim, GameState, Kind, Param, Params, Product
 import { CATS, DIM_KEYS, FEATURE, FIELDS, FREE_MAX, FREE_TECH, KINDS, KIND_KEYS, MATERIALS, PLATFORMS, SUPPLIER, TIER_NAMES, type Field } from './catalog.ts';
 import { clamp } from './rng.ts';
 import { gearOf } from './gear.ts';
-import { chipRole, defHolo, holoStats, rackIssues, rackOf, hasBays, starterBays, towerBays } from './rack.ts';
+import { balanceBays, chipRole, defHolo, holoStats, rackIssues, rackOf, hasBays, starterBays, towerBays } from './rack.ts';
 
 /** Technisches Niveau „Oberklasse“ steigt jedes Jahr um 8 %. Alle Werte: 100 = Flaggschiff im Startjahr. */
 export const frontier = (day: number) => Math.pow(1.08, day / 365);
@@ -63,7 +63,7 @@ export function evalComponent(kind: Kind, p: Params, supplier = false): CompStat
       x.area = (c * 2.6 + g * 4.5 + t * 0.35 + 25) * Math.pow(n / 3, 1.1) * (1 + 0.04 * (N(p.arch) - 1)); if (N(p.die)) x.area = N(p.die);
       x.yield = Math.exp(-x.area * (n <= 2 ? 0.0024 : 0.0015));
       power = (c * 0.055 * Math.pow(f, 2.4) + g * 0.28 * Math.pow(f / 3.5, 1.5) + t * 0.025) * Math.pow(n / 3, 0.7);
-      cost = x.area * idx({ 7: 0.1, 5: 0.17, 4: 0.2, 3: 0.28, 2: 0.4, 1.4: 0.55, 1: 0.8 }, p.node) / x.yield + 6;
+      cost = x.area * idx({ 7: 0.1, 5: 0.17, 4: 0.2, 3: 0.28, 2: 0.4, 1.4: 0.55, 1: 0.8, 0.7: 1, 0.5: 1.2, 0.2: 1.6 }, p.node) / x.yield + 6;
       score = 0.55 * x.cpu + 0.45 * x.gpu; complexity = 0.6 + x.area / 110 + (7 - n) * 0.12 + 0.2 * N(p.arch); rel = clamp(1.06 - Math.max(0, f - 3.8) * 0.06, 0.8, 1.06);
       if (x.yield < 0.75) notes.push(`Nur ${Math.round(x.yield * 100)} % der Chips funktionieren. Ein kleinerer Chip wäre günstiger.`);
       if (f > 4.2) notes.push('Hoher Takt: Stromverbrauch und Wärme steigen überproportional.'); break;
@@ -182,6 +182,8 @@ export function growCase(s: GameState, sp: ProductSpec, patch: Partial<ProductSp
     else { const z = screenSize(q); if (z.w + 1 > q.w + 0.05) up({ w: ceil(z.w + 1) }); if (z.h + 1 > q.h + 0.05) up({ h: ceil(z.h + 1) }); }
   }
   if (q.wh > 0 && !q.parts.battery) up({ wh: 0 }); if (getPart(s, q.parts.cooling) && partStats(getPart(s, q.parts.cooling)!).x.fan && q.d < 12) up({ d: 12 });
+  /* Vorhandene Netzteile und Kühlungen ziehen mit, wenn stärkere Karten sie überfordern */ if (hasBays(sp.cat) && patch.bays) { const l = balanceBays(s, q); up({ bays: q.bays!.map((b, i) => b && (b.t === 'power' || b.t === 'cool') && l[i]?.t === b.t && l[i]!.n > b.n ? { ...b, n: l[i]!.n } : b) }); }
+  /* Auch ein riesiger Chip muss flach ins Gehäuse passen */ if (!hasBays(sp.cat) && q.parts.chip) { const c = getPart(s, q.parts.chip), side = c ? Math.sqrt(partStats(c).x.area ?? 0) + 4 : 0; if (side > q.w) up({ w: ceil(side) }); if (side > q.h && sp.cat !== 'holo') up({ h: ceil(side) }); if (side > q.d && sp.cat === 'holo') up({ d: ceil(side) }); if (q.wrap && !q.outline) up({ diag: +(Math.hypot(q.w, q.h) / 25.4).toFixed(3) }); }
   for (let i = 0; i < 24; i++) { const { used, avail } = evaluate(s, q).volume; if (used <= avail || q.d >= L.d[1]!) break; up({ d: Math.min(L.d[1]!, ceil(q.d * Math.max(1.001, used / avail))) }); }
   /* Reicht die Tiefe nicht, wachsen auch Breite und Höhe */ for (let i = 0; i < 24; i++) { const { used, avail } = evaluate(s, q).volume; if (used <= avail) break; const f = Math.min(1.5, Math.max(1.02, Math.sqrt(used / avail))); up({ w: ceil(q.w * f), h: ceil(q.h * f) }); if (q.wrap && !q.outline) up({ diag: +(Math.hypot(q.w, q.h) / 25.4).toFixed(3) }); }
   return o;
