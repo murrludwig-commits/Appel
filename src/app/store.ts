@@ -1,6 +1,7 @@
 import { useEffect, useReducer } from 'preact/hooks';
 import type { GameState } from '../sim/types.ts';
 import { run, type A, type ActionName, type Res } from '../sim/actions.ts';
+import { isFree } from '../sim/core.ts';
 import { advance } from '../sim/engine.ts';
 import { migrate, newGame, type NewGame } from '../sim/newgame.ts';
 import { ApiError, api, metaOf, putSave } from './storage.ts';
@@ -31,13 +32,13 @@ class App {
   /** Merkt sich dauerhaft, auf welchem Serverstand der lokale Spielstand aufbaut. */
   setRev(id: string, rev: number): void { this.cloudRev[id] = rev; try { localStorage.setItem('flagship:rev', JSON.stringify(this.cloudRev)); } catch { /* dann fragt die App beim nächsten Start einmal nach */ } }
   toast(text: string, ok = true): void { const t = { id: Math.random(), ok, text }; this.toasts = [...this.toasts.slice(-2), t]; this.emit(); setTimeout(() => { this.toasts = this.toasts.filter(x => x !== t); this.emit(); }, ok ? 3800 : 5500); }
-  go(page: string, arg = ''): void { this.page = page; this.arg = arg; this.emit(); document.querySelector('main')?.scrollTo(0, 0); }
+  go(page: string, arg = ''): void { this.page = page; if (this.game && isFree(this.game)) { /* Im Studio läuft die Zeit nur, solange der Store zu sehen ist. */ this.game.speed = 0.1; this.game.paused = page !== 'store'; } this.arg = arg; this.emit(); document.querySelector('main')?.scrollTo(0, 0); }
   set(p: Partial<Settings>): void { this.settings = { ...this.settings, ...p }; try { localStorage.setItem('flagship:settings', JSON.stringify(this.settings)); } catch { /* ohne Speicher gelten Einstellungen nur für diese Sitzung */ } this.theme(); this.emit(); }
   theme(): void { if (this.settings.theme !== 'auto') document.documentElement.dataset.theme = this.settings.theme; else if (document.documentElement.dataset.own) delete document.documentElement.dataset.theme; if (this.settings.theme !== 'auto') document.documentElement.dataset.own = '1'; }
-  create(o: NewGame): void { this.game = newGame(o); this.game.speed = SPEEDS[2]![0]; this.acc = 0; this.page = 'dashboard'; void this.save(); this.emit(); }
-  load(raw: unknown): void { const g = migrate(raw); g.paused = true; this.game = g; this.acc = 0; this.page = 'dashboard'; this.emit(); }
+  create(o: NewGame): void { this.game = newGame(o); this.game.cash = 0; run(this.game, 'setMoney', [0]); this.game.speed = 0.1; this.acc = 0; this.page = 'products'; void this.save(); this.emit(); }
+  load(raw: unknown): void { const g = migrate(raw); g.paused = true; /* Stände aus der Zeit vor dem Studio starten ohne Geld */ if (g.money === undefined || g.money < 2) run(g, 'setMoney', [g.money ?? 0]); this.game = g; this.acc = 0; this.page = isFree(g) ? 'products' : 'dashboard'; this.arg = ''; this.emit(); }
   async quit(): Promise<void> { await this.save(); this.game = null; this.emit(); }
-  setSpeed(v: number): void { const g = this.game; if (!g || g.bankrupt) return; if (v === 0) g.paused = !g.paused; else { g.speed = v; g.paused = false; } this.emit(); }
+  setSpeed(v: number): void { const g = this.game; if (!g || g.bankrupt || (isFree(g) && this.page !== 'store')) return; if (v === 0) g.paused = !g.paused; else { g.speed = v; g.paused = false; } this.emit(); }
   async save(): Promise<void> { const g = this.game; if (!g || this.saving) return; this.saving = true; try { await putSave(g); this.saveError = ''; this.lastSave = Date.now(); } catch (e) { this.saveError = e instanceof Error ? e.message : 'Speichern fehlgeschlagen'; } finally { this.saving = false; } if (this.user && Date.now() - this.cloudAt > 55000) await this.cloudSave(); }
   async cloudSave(force = false): Promise<void> { const g = this.game; if (!g || !this.user || this.cloudBusy) return; this.cloudBusy = true; this.cloudAt = Date.now(); try { const m = metaOf(g), r = await api<{ rev: number }>(`/saves/${g.id}`, 'PUT', { data: g, title: m.title, info: m.info, rev: this.cloudRev[g.id] ?? 0, force }); this.setRev(g.id, r.rev); this.cloudState = 'ok'; } catch (e) { this.cloudState = e instanceof ApiError && e.code === 409 ? 'conflict' : 'error'; if (e instanceof ApiError && e.code === 401) { this.user = null; this.cloudState = 'off'; } } finally { this.cloudBusy = false; } this.emit(); }
 }

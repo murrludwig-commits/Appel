@@ -80,6 +80,7 @@ export type AutoMode = 'off' | 'suggest' | 'auto';
 
 export interface GameState {
   v: number; id: string; company: string; founder: string; logo: string; color: string; seed: number; rng: number;
+  /** Geld: 0 aus, 1 nur einnehmen, 2 einnehmen und ausgeben. Fehlt der Wert, gilt 2. */ money?: 0 | 1 | 2; earned?: number;
   hour: number; speed: number; paused: boolean; difficulty: string; nextId: number;
   cash: number; assets: number; invValue: number; ledger: Record<string, number>; months: MonthRow[]; cashDays: number[]; revDays: number[];
   loans: Loan[]; equity: number; taxLoss: number; quarterProfit: number; overdraftDays: number; bankrupt: boolean;

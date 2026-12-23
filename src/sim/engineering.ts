@@ -234,7 +234,7 @@ export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = f
 const evCache = new WeakMap<Product, { k: string; v: Evaluation }>();
 export function evalProduct(s: GameState, p: Product): Evaluation {
   const os = s.os.find(o => o.id === p.spec.osId), v = os?.versions.find(x => x.id === os.live); const day = Math.floor(s.hour / 24);
-  const k = `${s.id}|${p.status === 'draft' ? JSON.stringify(p.spec) + p.testing : ''}|${day >> 2}|${v?.id}|${v?.bugs.toFixed(0)}|${s.patents.length}|${s.tech.length}|${p.status}|${p.testing}`;
+  const k = `${s.id}|${p.status === 'draft' || (s.money ?? 2) < 2 ? JSON.stringify(p.spec) + p.testing : ''}|${day >> 2}|${v?.id}|${v?.bugs.toFixed(0)}|${s.patents.length}|${s.tech.length}|${p.status}|${p.testing}`;
   const h = evCache.get(p); if (h && h.k === k) return h.v; const e = evaluate(s, p.spec, p.testing, !!p.parent); evCache.set(p, { k, v: e }); return e;
 }
 

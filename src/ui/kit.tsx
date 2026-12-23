@@ -2,11 +2,11 @@ import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { app } from '../app/store.ts';
 
-import { num } from '../sim/core.ts';
+import { isFree, num } from '../sim/core.ts';
 
 type C = ComponentChildren;
 export const Page = ({ title, text, actions, children }: { title: string; text?: C; actions?: C; children: C }) => <div class="page"><div class="head"><div><h1>{title}</h1>{text && <p>{text}</p>}</div><div class="row"><Fav />{actions}</div></div>{children}</div>;
-function Fav() { const on = app.settings.favs.includes(app.page); return <button class="icon" aria-pressed={on} title={on ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'} aria-label={on ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'} onClick={() => app.set({ favs: on ? app.settings.favs.filter(f => f !== app.page) : [...app.settings.favs, app.page] })}><Star on={on} /></button>; }
+function Fav() { if (app.game && isFree(app.game)) return null; const on = app.settings.favs.includes(app.page); return <button class="icon" aria-pressed={on} title={on ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'} aria-label={on ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'} onClick={() => app.set({ favs: on ? app.settings.favs.filter(f => f !== app.page) : [...app.settings.favs, app.page] })}><Star on={on} /></button>; }
 export const Star = ({ on, size = 20 }: { on: boolean; size?: number }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.9 6.4 20l1.3-6.2L3 9.5l6.3-.7z" fill={on ? 'var(--accent)' : 'none'} stroke={on ? 'var(--accent)' : 'currentColor'} stroke-width="1.7" stroke-linejoin="round" /></svg>;
 export const Panel = ({ title, tools, children, class: c = '' }: { title?: C; tools?: C; children: C; class?: string }) => <section class={'panel ' + c}>{(title || tools) && <header>{title && <h2>{title}</h2>}{tools}</header>}{children}</section>;
 export const Btn = ({ p, s, d, children, ...o }: { p?: boolean; s?: boolean; d?: boolean; children: C } & JSX.IntrinsicElements['button']) => <button type="button" {...o} class={`btn ${p ? 'p' : ''} ${s ? 's' : ''} ${d ? 'd' : ''} ${(o.class as string) ?? ''}`}>{children}</button>;

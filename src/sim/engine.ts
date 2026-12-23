@@ -1,5 +1,5 @@
 import type { GameState } from './types.ts';
-import { dateOf, dayOf } from './core.ts';
+import { dateOf, dayOf, isFree } from './core.ts';
 import { closeMonth, devDaily, financeDaily, logisticsDaily, productionDaily, quarterTax, researchDaily, serviceDaily, softwareDaily, staffDaily } from './company.ts';
 import { competitorsMonthly, economyDaily, marketDaily, marketingDaily, reviewsDaily, storeClose, storeHour } from './market.ts';
 import { managersDaily } from './assistant.ts';
@@ -13,6 +13,7 @@ function daily(s: GameState): void {
 }
 /** Rückt die Simulation um eine Stundenzahl vor. Stunden: Store. Tage: alles andere. */
 export function advance(s: GameState, hours: number): void {
+  /* Ohne Ausgaben läuft nur der Store: durchgehend geöffnet, ohne Werke, Löhne und Konkurrenz. */ if (isFree(s)) { const end = s.hour + hours; for (let h = Math.floor(s.hour) + 1; h <= end; h++) { s.hour = h; if (h % 24 === 0) { reviewsDaily(s); storeClose(s); for (const p of s.products) { p.soldDays.push(0); if (p.soldDays.length > 120) p.soldDays.shift(); } } else storeHour(s, h % 24); } s.hour = end; return; }
   const end = s.hour + hours; let h = Math.floor(s.hour) + 1;
   while (h <= end && !s.bankrupt) { s.hour = h; const hd = h % 24; if (hd === 0) daily(s); else storeHour(s, hd); h++; }
   if (!s.bankrupt) s.hour = end;

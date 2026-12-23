@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { AppBlock, OperatingSystem, OsVersion } from '../../sim/types.ts';
 import { CATS, CAT_KEYS, FEATURE, FEATURES, PLATFORMS, SERVICES, TECH } from '../../sim/catalog.ts';
-import { deptOut, fmtDate, money, num } from '../../sim/core.ts';
+import { deptOut, fmtDate, isFree, money, num } from '../../sim/core.ts';
 import { parse } from '../../app/script.ts';
 import { app, useGame } from '../../app/store.ts';
 import { AppRunner, CONTROLS, OsPreview, WIDGETS, wallCss } from '../OsPreview.tsx';
@@ -11,9 +11,9 @@ import { Btn, Check, Confirm, Empty, HBar, Meter, Modal, Page, Panel, Range, Sel
 type Tab = 'os' | 'eco' | 'apps';
 export function Software() {
   const s = useGame(), [tab, setTab] = useState<Tab>((['eco', 'apps'].includes(app.arg) ? app.arg : 'os') as Tab), [oid, setOid] = useState(s.os.some(o => o.id === app.arg) ? app.arg : s.os[0]?.id ?? ''), [neu, setNeu] = useState(false), o = s.os.find(x => x.id === oid) ?? s.os[0];
-  return <Page title="Software" text="Eigene Systeme sparen Lizenzkosten und lassen sich besser auf die Hardware abstimmen. Bis dahin laufen Geräte mit OpenCore." actions={<Btn p disabled={!s.tech.includes('os_core')} onClick={() => setNeu(true)}>Neues Betriebssystem</Btn>}>
-    <Panel><div class="g4"><Stat label="Softwarepunkte pro Tag" value={deptOut(s, 'sw').toLocaleString('de-DE', { maximumFractionDigits: 1 })} sub="verteilt auf laufende Projekte" /><Stat label="Eigene Systeme" value={s.os.filter(o => o.live).length} sub={`${s.os.length} angelegt`} /><Stat label="Apps im Store" value={num(s.thirdApps + s.apps.filter(a => a.status === 'live').length)} sub={`${s.apps.length} eigene`} /><Stat label="Nutzer eigener Geräte" value={num(s.products.reduce((a, p) => a + p.active, 0))} /></div></Panel>
-    <Tabs v={tab} on={setTab} items={[['os', 'Betriebssysteme'], ['eco', 'Ökosystem'], ['apps', 'Apps']]} />
+  return <Page title="Software" text={isFree(s) ? 'Gestalte ein eigenes Betriebssystem und eigene Apps für deine Geräte.' : 'Eigene Systeme sparen Lizenzkosten und lassen sich besser auf die Hardware abstimmen. Bis dahin laufen Geräte mit OpenCore.'} actions={<Btn p disabled={!s.tech.includes('os_core')} onClick={() => setNeu(true)}>Neues Betriebssystem</Btn>}>
+    {!isFree(s) && <Panel><div class="g4"><Stat label="Softwarepunkte pro Tag" value={deptOut(s, 'sw').toLocaleString('de-DE', { maximumFractionDigits: 1 })} sub="verteilt auf laufende Projekte" /><Stat label="Eigene Systeme" value={s.os.filter(o => o.live).length} sub={`${s.os.length} angelegt`} /><Stat label="Apps im Store" value={num(s.thirdApps + s.apps.filter(a => a.status === 'live').length)} sub={`${s.apps.length} eigene`} /><Stat label="Nutzer eigener Geräte" value={num(s.products.reduce((a, p) => a + p.active, 0))} /></div></Panel>}
+    <Tabs v={tab} on={setTab} items={isFree(s) ? [['os', 'Betriebssysteme'], ['apps', 'Apps']] : [['os', 'Betriebssysteme'], ['eco', 'Ökosystem'], ['apps', 'Apps']]} />
     {tab === 'os' && (o ? <><div class="row">{s.os.map(x => <Btn key={x.id} aria-pressed={x.id === o.id} onClick={() => setOid(x.id)}>{x.name}</Btn>)}</div><Os key={o.id} o={o} /></> : <Panel><Empty>{s.tech.includes('os_core') ? 'Lege dein erstes Betriebssystem an.' : <>Ein eigenes System braucht die Technologie „Eigener Systemkern“. <button class="link" onClick={() => app.go('research')}>Zur Forschung</button></>}</Empty></Panel>)}
     {tab === 'eco' && <Eco />}{tab === 'apps' && <Apps />}{neu && <NewOs onClose={id => { setNeu(false); if (id) { setOid(id); setTab('os'); } }} />}</Page>;
 }

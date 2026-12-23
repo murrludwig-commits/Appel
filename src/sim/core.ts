@@ -14,9 +14,12 @@ export function money(n: number, short = true): string {
   return `${g}${f(a, a < 100 && a % 1 ? 2 : 0)} €`;
 }
 
+/** Freies Gestalten: Alles ist erlaubt, sofort fertig und kostet nichts. */
+export const isFree = (s: { money?: number }) => (s.money ?? 2) < 2;
+export const showsMoney = (s: { money?: number }) => (s.money ?? 2) > 0;
 /** Bucht einen Betrag. Das Hauptbuch trennt Zahlungsstrom und Gewinnwirkung (z. B. Lageraufbau gegen Wareneinsatz). */
 export function book(s: GameState, key: string, amount: number): void {
-  if (!Number.isFinite(amount) || amount === 0) return; const L = LEDGER[key]!; const v = amount * L.sign;
+  if (!Number.isFinite(amount) || amount === 0) return; const L = LEDGER[key]!; const v = amount * L.sign; if (isFree(s)) { if (!s.money || L.sign < 0 || v < 0) return; if (L.cash) s.earned = (s.earned ?? 0) + v; }
   s.ledger[key] = (s.ledger[key] ?? 0) + v; if (L.cash) s.cash += v; if (L.pnl) s.quarterProfit += v;
 }
 export function note(s: GameState, level: Note['level'], area: string, text: string): void {

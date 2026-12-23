@@ -1,6 +1,6 @@
 import type { AppBlock, AutoMode, Cat, Dept, Furniture, GameState, Kind, OperatingSystem, OsDesign, Params, Product, ProductSpec } from './types.ts';
-import { AUTO_AREAS, CATS, CHANNELS, CMS, DEPTS, FACTORY_PRICE, FEATURE, FIELDS, FLOOR_MATS, FLOOR_PRICE, FURN, HALL_PRICE, KINDS, LIGHTS, LINES, LINES_PER_HALL, MARKETS, MATERIALS, PLATFORMS, SERVICES, SHIP_LEVELS, STORE_SIZES, TECH, WALL_MATS } from './catalog.ts';
-import { resetOut, book, creditLine, dayOf, debt, loanRate, maxLoan, money, note, num, priceIn, product, valuation, fmtDate } from './core.ts';
+import { AUTO_AREAS, CATS, CHANNELS, CMS, DEPTS, FACTORY_PRICE, FEATURE, FIELDS, FLOOR_MATS, FLOOR_PRICE, FURN, HALL_PRICE, KINDS, LIGHTS, LINES, LINES_PER_HALL, MARKETS, MATERIALS, PLATFORMS, SERVICES, SHIP_LEVELS, STORE_SIZES, TECH, TECHS, WALL_MATS } from './catalog.ts';
+import { isFree, resetOut, book, creditLine, dayOf, debt, loanRate, maxLoan, money, note, num, priceIn, product, valuation, fmtDate } from './core.ts';
 import { checkParams, componentWork, defaultSpec, evalProduct, evaluate } from './engineering.ts';
 import { chance, clamp, uid, range } from './rng.ts';
 import { learn, makeApplicant } from './company.ts';
@@ -8,13 +8,15 @@ import { personUtility, resolveAdvice, storeAppeal, storeSale } from './market.t
 
 export interface Res { ok: boolean; msg: string; id?: string }
 const ok = (msg: string, id?: string): Res => ({ ok: true, msg, id }); const no = (msg: string): Res => ({ ok: false, msg });
-const pay = (s: GameState, n: number): boolean => s.cash - n >= -creditLine(s) * 0.5;
+const pay = (s: GameState, n: number): boolean => isFree(s) || s.cash - n >= -creditLine(s) * 0.5;
 const POOR = (n: number) => no(`Dafür fehlt Geld. Benötigt werden ${money(n)}.`);
 const T = (x: unknown, max = 60) => String(x ?? '').trim().slice(0, max);
 const fin = (n: number, a: number, b: number) => clamp(Number.isFinite(+n) ? +n : a, a, b);
 
 /** Alle Spielerentscheidungen laufen über diese Funktionen. KI-Manager nutzen exakt dieselben. */
 export const A = {
+  /** Schaltet das Geld um: 0 aus, 1 nur einnehmen, 2 einnehmen und ausgeben. */
+  setMoney(s: GameState, m: 0 | 1 | 2): Res { const was = isFree(s); s.money = m; if (isFree(s)) { s.tech = TECHS.map(t => t.id); s.research = { active: null, done: 0, queue: [] }; s.bankrupt = false; } else if (was) { s.cash = Math.max(s.cash, 25e6); s.overdraftDays = 0; for (const p of s.products) if (p.status === 'live') s.stock[p.id] = Math.min(s.stock[p.id] ?? 0, 500); } return ok(['Geld ist ausgeblendet. Alles ist frei.', 'Du verdienst jetzt an Verkäufen. Ausgaben gibt es nicht.', 'Einnahmen und Ausgaben zählen jetzt.'][m]!); },
   /* ---- Bauteile ---- */
   createComponent(s: GameState, kind: Kind, name: string, params: Params): Res {
     if (!(kind in FIELDS)) return no('Unbekannter Bauteiltyp.'); const bad = checkParams(s, kind, params); if (bad.length) return no(bad[0]!); const n = T(name, 40) || KINDS[kind]; const cost = componentWork(kind, params) * 600; if (!pay(s, cost)) return POOR(cost); book(s, 'entwicklung', cost);
@@ -31,7 +33,7 @@ export const A = {
     const p = product(s, id); if (!p) return no('Produkt nicht gefunden.'); const nid = uid(s, 'p'); const base = p.name.replace(/\s\d+/, ` ${p.gen + (special ? 0 : 1)}`); const n: Product = { ...structuredClone(p), id: nid, name: special ? `${p.name} Edition` : base === p.name ? `${p.name} ${p.gen + 1}` : base, gen: p.gen + (special ? 0 : 1), special, limit: special ? 2000 : 0, status: 'draft', work: 0, done: 0, createdDay: dayOf(s), readyDay: 0, releaseDay: 0, hype: 0, preorders: {}, waitlist: {}, sold: 0, soldBy: {}, revenue: 0, soldDays: [], returns: 0, defect: 0, rating: 0, ratings: 0, reviews: [], active: 0, favorite: false, parent: p.id, discount: 0, price: special ? Math.round(p.price * 1.3) : p.price, model: `${p.model.split('-').slice(0, 2).join('-')}-${p.gen + 1}${special ? 'S' : ''}` };
     const y = Math.floor(s.hour / 24 / 365); for (const k in n.spec.parts) { const v = n.spec.parts[k as Kind]!; if (v.startsWith('sup:')) n.spec.parts[k as Kind] = v.replace(/:\d+$/, `:${y}`); } s.products.push(n); return ok(special ? 'Sonderedition als Entwurf angelegt.' : 'Nachfolger als Entwurf angelegt. Die Entwicklung kostet 28 % weniger Zeit.', nid);
   },
-  updateSpec(s: GameState, id: string, patch: Partial<ProductSpec>): Res { const p = product(s, id); if (!p) return no('Produkt nicht gefunden.'); if (p.status !== 'draft') return no('Nur Entwürfe lassen sich technisch ändern. Lege einen Nachfolger an.'); Object.assign(p.spec, patch); return ok('Gespeichert.'); },
+  updateSpec(s: GameState, id: string, patch: Partial<ProductSpec>): Res { const p = product(s, id); if (!p) return no('Produkt nicht gefunden.'); if (p.status !== 'draft' && !isFree(s)) return no('Nur Entwürfe lassen sich technisch ändern. Lege einen Nachfolger an.'); Object.assign(p.spec, patch); return ok('Gespeichert.'); },
   updateProduct(s: GameState, id: string, patch: { name?: string; model?: string; desc?: string; line?: string; price?: number; testing?: number; favorite?: boolean; discount?: number; limit?: number }): Res {
     const p = product(s, id); if (!p) return no('Produkt nicht gefunden.'); if (patch.name !== undefined) p.name = T(patch.name, 48) || p.name; if (patch.model !== undefined) p.model = T(patch.model, 20); if (patch.desc !== undefined) p.desc = String(patch.desc).slice(0, 400); if (patch.line !== undefined) p.line = T(patch.line, 30) || p.line; if (patch.price !== undefined) p.price = fin(patch.price, 1, 99999); if (patch.testing !== undefined && p.status === 'draft') p.testing = fin(patch.testing, 0, 4); if (patch.favorite !== undefined) p.favorite = !!patch.favorite; if (patch.discount !== undefined) p.discount = fin(patch.discount, 0, 70); if (patch.limit !== undefined && p.status === 'draft') p.limit = Math.round(fin(patch.limit, 0, 1e7)); return ok('Gespeichert.');
   },
@@ -41,7 +43,7 @@ export const A = {
   releaseNow(s: GameState, id: string): Res { const p = product(s, id); if (!p || !['ready', 'announced'].includes(p.status)) return no('Das Produkt ist noch nicht bereit.'); p.status = 'announced'; p.releaseDay = dayOf(s); return ok(`${p.name} startet heute in den Verkauf.`); },
   retire(s: GameState, id: string): Res { const p = product(s, id); if (!p || p.status !== 'live') return no('Nur Produkte im Verkauf können eingestellt werden.'); const q = s.stock[id] ?? 0, uc = s.unitCost[id] ?? 0; if (q) { book(s, 'sonstig', q * uc * 0.45); book(s, 'waren', q * uc); s.invValue = Math.max(0, s.invValue - q * uc); s.stock[id] = 0; } p.status = 'retired'; p.waitlist = {}; for (const f of s.factories) for (const l of f.lines) if (l.productId === id) l.productId = null; for (const f of s.store.furniture) f.products = f.products.map(x => x === id ? null : x); return ok(`${p.name} ist eingestellt.${q ? ` ${num(q)} Stück Restbestand gingen an einen Aufkäufer.` : ''}`); },
   relaunch(s: GameState, id: string): Res { const p = product(s, id); if (!p || p.status !== 'retired') return no('Nicht möglich.'); p.status = 'live'; return ok(`${p.name} ist wieder im Verkauf.`); },
-  deleteDraft(s: GameState, id: string): Res { const p = product(s, id); if (!p || p.status !== 'draft') return no('Nur Entwürfe lassen sich löschen.'); s.products.splice(s.products.indexOf(p), 1); return ok('Entwurf gelöscht.'); },
+  deleteDraft(s: GameState, id: string): Res { const p = product(s, id); if (!p || (p.status !== 'draft' && !isFree(s))) return no('Nur Entwürfe lassen sich löschen.'); for (const f of s.store.furniture) f.products = f.products.map(x => x === id ? null : x); s.products.splice(s.products.indexOf(p), 1); return ok('Gelöscht.'); },
 
   /* ---- Forschung ---- */
   startResearch(s: GameState, id: string): Res { const t = TECH[id]; if (!t) return no('Unbekannte Technologie.'); if (s.tech.includes(id)) return no('Bereits erforscht.'); const m = t.req.find(r => !s.tech.includes(r)); if (m) return no(`Voraussetzung fehlt: ${TECH[m]!.name}.`); if (s.research.active === id) return no('Läuft bereits.'); if (s.research.active) { if (s.research.queue.includes(id)) return no('Steht schon in der Warteschlange.'); s.research.queue.push(id); return ok(`${t.name} steht in der Warteschlange.`); } s.research.active = id; s.research.done = 0; return ok(`Forschung an ${t.name} beginnt.`); },
@@ -131,7 +133,20 @@ export const A = {
   setAuto(s: GameState, area: string, mode: AutoMode): Res { if (!AUTO_AREAS[area]) return no('Unbekannt.'); s.auto[area] = mode; return ok(`${AUTO_AREAS[area]!.name}: ${{ off: 'manuell', suggest: 'nur Vorschläge', auto: 'eigenständig' }[mode]}.`); },
 };
 export type ActionName = keyof typeof A;
-export function run(s: GameState, fn: ActionName, args: unknown[]): Res { const f = A[fn] as unknown as (s: GameState, ...a: unknown[]) => Res; if (!f) return no('Unbekannte Aktion.'); const r = f(s, ...args); resetOut(s); return r; }
+/** Im freien Modus ist alles sofort fertig, vorrätig und ausgestellt. */
+function settle(s: GameState): void {
+  for (const c of s.components) if (c.status === 'dev') { c.status = 'ready'; c.done = c.work; }
+  for (const o of s.os) for (const v of o.versions) if (v.status === 'dev') { v.done = v.work; v.bugs = Math.min(v.bugs, 2); }
+  for (const a of s.apps) if (a.status === 'dev') { a.status = 'live'; a.done = a.work; a.dirty = false; }
+  for (const p of s.products) { if (['dev', 'ready', 'announced'].includes(p.status)) { p.status = 'live'; p.done = p.work; p.readyDay = p.releaseDay = dayOf(s); p.defect = evalProduct(s, p).defect; showcase(s, p.id); } if (p.status === 'live') s.stock[p.id] = 1e6; }
+}
+/** Stellt ein Gerät auf den ersten freien Platz, zuerst auf Podest und Tische. */
+function showcase(s: GameState, id: string): void {
+  if (s.store.furniture.some(f => f.products.includes(id))) return; const rank = (t: string) => { const i = ['hero', 'table', 'shelf'].indexOf(t); return i < 0 ? 9 : i; };
+  for (const f of [...s.store.furniture].sort((a, b) => rank(a.type) - rank(b.type))) { const i = f.products.indexOf(null); if (i >= 0) { f.products[i] = id; return; } }
+}
+const FREE_MSG: Partial<Record<string, string>> = { createComponent: 'Dein Bauteil ist fertig und passt jetzt in deine Geräte.', startDev: 'Dein Gerät ist fertig und steht im Store.', placeFurniture: 'Aufgestellt.', removeFurniture: 'Entfernt.', deriveProduct: 'Kopie als neuer Entwurf angelegt.', buy: 'Gekauft.', createOs: 'Betriebssystem angelegt.', startVersion: 'Die Version ist fertig. Du kannst sie veröffentlichen.', publishApp: 'Die App ist fertig.' };
+export function run(s: GameState, fn: ActionName, args: unknown[]): Res { const f = A[fn] as unknown as (s: GameState, ...a: unknown[]) => Res; if (!f) return no('Unbekannte Aktion.'); const r = f(s, ...args); resetOut(s); if (isFree(s)) { settle(s); if (r.ok) r.msg = FREE_MSG[fn] ?? r.msg; } return r; }
 
 function fits(s: GameState, f: Furniture): string | null {
   const S = STORE_SIZES[s.store.size]!, d = FURN[f.type]!; const [w, h] = foot(f); if (Math.abs(f.x) + w / 2 > S.w / 2 + 0.01 || Math.abs(f.z) + h / 2 > S.d / 2 + 0.01) return 'Das passt nicht in den Raum.'; if (d.wall && S.d / 2 - Math.abs(f.z) > 0.9 && S.w / 2 - Math.abs(f.x) > 0.9) return `${d.name} braucht eine Wand.`; if (f.floor < 0 || f.floor >= s.store.floors) return 'Diese Etage gibt es noch nicht.';
