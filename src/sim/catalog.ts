@@ -19,7 +19,7 @@ export const FIELDS: Record<Kind, Field[]> = {
   chip: [
     { key: 'node', label: 'Fertigung', type: 'select', opts: [{ v: '7', label: '7 nm' }, { v: '5', label: '5 nm' }, { v: '4', label: '4 nm' }, { v: '3', label: '3 nm', tech: 'node3' }, { v: '2', label: '2 nm', tech: 'node2' }, { v: '1.4', label: '1,4 nm', tech: 'node14' }, { v: '1', label: '1 nm', tech: 'node1' }] },
     { key: 'arch', label: 'Architektur-Generation', type: 'range', min: 1, max: 1, step: 1, caps: [['arch2', 2], ['arch3', 3], ['arch4', 4], ['arch5', 6]] },
-    { key: 'cpu', label: 'CPU-Kerne', type: 'range', min: 1, max: 12, step: 1, caps: [['arch2', 16], ['arch3', 24], ['arch4', 32]] },
+    { key: 'cpu', label: 'CPU-Kerne', type: 'range', min: 0, max: 12, step: 1, caps: [['arch2', 16], ['arch3', 24], ['arch4', 32]] },
     { key: 'gpu', label: 'GPU-Kerne', type: 'range', min: 0, max: 12, step: 1, caps: [['arch2', 24], ['arch3', 48], ['arch4', 80]] },
     { key: 'npu', label: 'Neural Engine', unit: 'TOPS', type: 'range', min: 0, max: 40, step: 5, caps: [['npu2', 90], ['npu3', 200], ['npu4', 500]] },
     { key: 'clock', label: 'Taktfrequenz', unit: 'GHz', type: 'range', min: 0.4, max: 3.6, step: 0.1, caps: [['arch2', 4.2], ['arch3', 4.8], ['arch4', 5.6]] },
@@ -97,7 +97,7 @@ export const TIER_NAMES = ['Basis', 'Standard', 'Premium'];
 
 /* ---------- Produktkategorien ---------- */
 export interface CatDef {
-  name: string; plural: string; tech?: string; req: Kind[]; opt: Kind[];
+  name: string; plural: string; tech?: string; group?: 'ki'; req: Kind[]; opt: Kind[];
   diag?: [number, number]; ratio?: number; wh: [number, number]; ram: number[]; stor: number[];
   w: [number, number]; h: [number, number]; d: [number, number];
   ref: { perf: number; life: number; price: number; ppi: number; watt: number; duty: number; vol: number; cool: number; weight: number };
@@ -151,6 +151,26 @@ export const CATS: Record<Cat, CatDef> = {
     ref: { perf: 1, life: 1, price: 65, ppi: 1, watt: 0.1, duty: 0.1, vol: 0.62, cool: 4, weight: 170 },
     weights: { perf: 0, ai: 0, display: 0, camera: 0, battery: 46, audio: 0, design: 28, software: 0, build: 18, connect: 8 }, units: 520, growth: 0.03, season: 0.35, assembly: 3, minutes: 0.3, work: 60, platform: 'none',
     def: { diag: 0, wh: 18, ram: 0, stor: 0, w: 68, h: 104, d: 11, corner: 10, edge: 0.7, tiers: { battery: 1, ports: 0 } } },
+  server: { name: 'KI-Server', plural: 'KI-Server', group: 'ki', req: ['ports'], opt: ['controls', 'sensors'],
+    wh: [0, 0], ram: [0], stor: [0], w: [200, 700], h: [120, 1100], d: [200, 800],
+    ref: { perf: 7500, life: 1, price: 24000, ppi: 1, watt: 900, duty: 0.6, vol: 0.5, cool: 1200, weight: 26000 },
+    weights: { perf: 34, ai: 36, display: 0, camera: 0, battery: 0, audio: 0, design: 6, software: 6, build: 8, connect: 10 }, units: 3, growth: 0.2, season: 0.05, assembly: 420, minutes: 20, work: 900, platform: 'none',
+    def: { diag: 0, wh: 0, ram: 0, stor: 0, w: 370, h: 350, d: 480, corner: 14, edge: 0.4, tiers: { ports: 2 } } },
+  holo: { name: 'Hologramm-Projektor', plural: 'Hologramm-Projektoren', group: 'ki', req: ['chip', 'memory', 'storage', 'speaker', 'mic', 'radio', 'ports'], opt: ['cooling', 'camera', 'sensors', 'battery', 'controls'],
+    wh: [0, 120], ram: [8, 16, 24, 32, 64], stor: [128, 256, 512, 1024, 2048], w: [80, 500], h: [20, 160], d: [80, 500],
+    ref: { perf: 130, life: 5, price: 1900, ppi: 1, watt: 30, duty: 0.4, vol: 0.5, cool: 26, weight: 1700 },
+    weights: { perf: 10, ai: 16, display: 34, camera: 2, battery: 0, audio: 10, design: 14, software: 8, build: 3, connect: 3 }, units: 4, growth: 0.35, season: 0.4, assembly: 60, minutes: 5, work: 560, platform: 'none',
+    def: { diag: 0, wh: 0, ram: 16, stor: 256, w: 220, h: 46, d: 220, corner: 110, edge: 0.6, tiers: { chip: 2, memory: 2, storage: 1, speaker: 1, mic: 2, radio: 1, ports: 1, cooling: 2, sensors: 2, camera: 1 } } },
+  monitor: { name: 'Studio-Display', plural: 'Studio-Displays', group: 'ki', req: ['display', 'ports', 'speaker'], opt: ['camera', 'mic', 'chip', 'cooling', 'radio', 'controls', 'sensors'],
+    diag: [22, 57], ratio: 1.778, wh: [0, 0], ram: [0], stor: [0], w: [480, 1300], h: [280, 760], d: [8, 70],
+    ref: { perf: 10, life: 1, price: 1500, ppi: 218, watt: 40, duty: 1, vol: 0.5, cool: 40, weight: 6200 },
+    weights: { perf: 0, ai: 0, display: 56, camera: 3, battery: 0, audio: 9, design: 18, software: 2, build: 6, connect: 6 }, units: 22, growth: 0.03, season: 0.3, assembly: 32, minutes: 3, work: 320, platform: 'none',
+    def: { diag: 27, wh: 0, ram: 0, stor: 0, w: 622, h: 361, d: 19, corner: 12, edge: 0.3, tiers: { display: 2, ports: 2, speaker: 2, camera: 1, mic: 2 } } },
+  tower: { name: 'Profi-Computer', plural: 'Profi-Computer', tech: 'cat_computer', req: ['ports', 'radio'], opt: ['controls', 'sensors', 'speaker'],
+    wh: [0, 0], ram: [0], stor: [0], w: [150, 520], h: [150, 1100], d: [200, 650],
+    ref: { perf: 2600, life: 1, price: 7500, ppi: 1, watt: 450, duty: 0.35, vol: 0.5, cool: 800, weight: 17000 },
+    weights: { perf: 44, ai: 18, display: 0, camera: 0, battery: 0, audio: 1, design: 14, software: 9, build: 7, connect: 7 }, units: 6, growth: 0.04, season: 0.15, assembly: 160, minutes: 12, work: 620, platform: 'computer',
+    def: { diag: 0, wh: 0, ram: 0, stor: 0, w: 258, h: 350, d: 420, corner: 18, edge: 0.5, tiers: { ports: 2, radio: 1 } } },
 };
 export const CAT_KEYS = Object.keys(CATS) as Cat[];
 export const PRODUCT_TIERS = ['Mini', 'Standard', 'Plus', 'Pro', 'Ultra', 'Eigene'];

@@ -1,6 +1,7 @@
 import type { Cat, ComponentDesign, Dim, GameState, Kind, Param, Params, Product, ProductSpec, Scores, XY } from './types.ts';
 import { CATS, DIM_KEYS, FEATURE, FIELDS, FREE_MAX, FREE_TECH, KINDS, KIND_KEYS, MATERIALS, PLATFORMS, SUPPLIER, TIER_NAMES, type Field } from './catalog.ts';
 import { clamp } from './rng.ts';
+import { chipRole, defHolo, holoStats, rackIssues, rackOf, hasBays, starterBays, towerBays } from './rack.ts';
 
 /** Technisches Niveau „Oberklasse“ steigt jedes Jahr um 8 %. Alle Werte: 100 = Flaggschiff im Startjahr. */
 export const frontier = (day: number) => Math.pow(1.08, day / 365);
@@ -127,7 +128,7 @@ const BASE_LAYOUT: Record<string, Partial<Record<Kind, XY>>> = {
   slab: { chip: { x: 0.68, y: 0.3 }, cooling: { x: 0.68, y: 0.3 }, memory: { x: 0.68, y: 0.41 }, storage: { x: 0.86, y: 0.38 }, camera: { x: 0.24, y: 0.14 }, battery: { x: 0.4, y: 0.62 }, radio: { x: 0.86, y: 0.08 }, speaker: { x: 0.26, y: 0.94 }, mic: { x: 0.7, y: 0.95 }, ports: { x: 0.5, y: 0.97 }, sensors: { x: 0.55, y: 0.06 }, controls: { x: 0.96, y: 0.5 } },
   wide: { chip: { x: 0.42, y: 0.24 }, cooling: { x: 0.42, y: 0.24 }, memory: { x: 0.56, y: 0.24 }, storage: { x: 0.68, y: 0.24 }, camera: { x: 0.5, y: 0.03 }, battery: { x: 0.5, y: 0.72 }, radio: { x: 0.92, y: 0.1 }, speaker: { x: 0.07, y: 0.6 }, mic: { x: 0.5, y: 0.05 }, ports: { x: 0.03, y: 0.25 }, sensors: { x: 0.86, y: 0.35 }, controls: { x: 0.95, y: 0.4 } },
 };
-export function autoLayout(cat: Cat): Partial<Record<Kind, XY>> { return structuredClone(cat === 'laptop' || cat === 'desktop' || cat === 'headset' ? BASE_LAYOUT.wide! : BASE_LAYOUT.slab!); }
+export function autoLayout(cat: Cat): Partial<Record<Kind, XY>> { return structuredClone(cat === 'laptop' || cat === 'desktop' || cat === 'monitor' || cat === 'headset' ? BASE_LAYOUT.wide! : BASE_LAYOUT.slab!); }
 /** Grundfläche der Bauteile in mm (Breite, Höhe) – Editor und 3D-Modell nutzen dieselben Maße. */
 export function partBox(s: GameState, sp: ProductSpec, k: Kind): [number, number] {
   const m = Math.min(sp.w, sp.h), pt = getPart(s, sp.parts[k]); const st = pt ? partStats(pt) : null;
@@ -144,14 +145,14 @@ export interface Evaluation {
   scores: Scores; overall: number; bom: { label: string; cost: number }[]; material: number; assembly: number; unit: number; weight: number; temp: number; throttle: number; peakW: number; life: number; drain: number;
   defect: number; complexity: number; work: number; issues: Issue[]; bench: { single: number; multi: number; gpu: number; ai: number; sustained: number }; volume: { used: number; avail: number }; res: string; body: number; repair: number; lifeYears: number; os: ReturnType<typeof osInfo>;
 }
-const DISP_DUTY: Partial<Record<Cat, number>> = { phone: 0.5, tablet: 0.6, laptop: 0.6, desktop: 1, watch: 0.08, headset: 1 };
-const BASE_W: Record<Cat, number> = { phone: 0.12, tablet: 0.25, laptop: 0.9, desktop: 6, watch: 0.012, headset: 0.6, headphones: 0.035, speaker: 0.15, accessory: 0.02 };
-const AUDIO_W: Record<Cat, number> = { phone: 3, tablet: 8, laptop: 10, desktop: 20, watch: 0.7, headset: 5, headphones: 4, speaker: 24, accessory: 1 };
-const AUDIO_VOL: Partial<Record<Cat, number>> = { speaker: 14, desktop: 5, laptop: 1.5 };
+const DISP_DUTY: Partial<Record<Cat, number>> = { phone: 0.5, tablet: 0.6, laptop: 0.6, desktop: 1, monitor: 1, watch: 0.08, headset: 1 };
+const BASE_W: Record<Cat, number> = { phone: 0.12, tablet: 0.25, laptop: 0.9, desktop: 6, watch: 0.012, headset: 0.6, headphones: 0.035, speaker: 0.15, accessory: 0.02, server: 0, holo: 2, monitor: 5, tower: 0 };
+const AUDIO_W: Record<Cat, number> = { phone: 3, tablet: 8, laptop: 10, desktop: 20, watch: 0.7, headset: 5, headphones: 4, speaker: 24, accessory: 1, server: 1, holo: 12, monitor: 24, tower: 4 };
+const AUDIO_VOL: Partial<Record<Cat, number>> = { speaker: 14, desktop: 5, monitor: 5, holo: 3, laptop: 1.5 };
 const DISP_SCALE: Partial<Record<Cat, number>> = { headset: 5.5, watch: 1.4 };
 
 export function screenSize(sp: ProductSpec): { w: number; h: number; area: number } {
-  const land = sp.cat === 'laptop' || sp.cat === 'desktop' || sp.cat === 'headset'; const a = Math.atan(sp.ratio); const L = sp.diag * 25.4 * Math.sin(a), S = sp.diag * 25.4 * Math.cos(a);
+  const land = sp.cat === 'laptop' || sp.cat === 'desktop' || sp.cat === 'monitor' || sp.cat === 'headset'; const a = Math.atan(sp.ratio); const L = sp.diag * 25.4 * Math.sin(a), S = sp.diag * 25.4 * Math.cos(a);
   const n = sp.cat === 'headset' ? 2 : 1; return { w: land ? L : S, h: land ? S : L, area: L * S * n / 100 };
 }
 
@@ -164,6 +165,9 @@ export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = f
     if (pt && pt.status !== 'ready') issues.push({ level: 'error', text: `${pt.name} ist noch in Entwicklung.` });
     if (pt) { st[k] = partStats(pt); complexity += st[k]!.complexity; relSum += st[k]!.reliability; relN++; if (pt.origin === 'own') own++; }
   }
+  /* Server rechnen mit ihren Einschüben, ein Zusatzchip arbeitet neben dem Hauptchip */
+  const rk = hasBays(sp.cat) ? rackOf(s, sp) : null, hs = sp.cat === 'holo' ? holoStats(sp) : null; if (rk) { st.chip = rk.stats; complexity += rk.stats.complexity; issues.push(...rackIssues(rk, sp.cat)); } if (hs) issues.push(...hs.issues);
+  if (st.chip && !rk) { const c2 = sp.chip2 ? s.components.find(c => c.id === sp.chip2 && c.kind === 'chip' && c.status === 'ready') : undefined; if (c2) { const a = st.chip, b = partStats(c2), x = { ...a.x }; for (const k of ['cpu', 'gpu', 'npu', 'area']) x[k] = (x[k] ?? 0) + (b.x[k] ?? 0); st.chip = { ...a, score: a.score + b.score, cost: a.cost + b.cost, power: a.power + b.power, x }; complexity += b.complexity * 0.6; } if (!(st.chip.x.cpu! > 0)) issues.push({ level: 'error', text: `Der Chip hat keine Prozessorkerne (${chipRole(getPart(s, sp.parts.chip)!.params) === 'gpu' ? 'nur Grafik' : 'nur KI'}). Bau ihn als Zusatzchip ein oder kombiniere ihn mit einem Leistungschip.` }); }
   const scr = C.diag ? screenSize(sp) : { w: 0, h: 0, area: 0 }; const inst = (a: number, b: number) => Math.min(a, b);
   const patent = (k: string) => s.patents.reduce((a, p) => a + (p.dim === k ? p.value : 0), 0);
   const os = osInfo(s, sp); if (os.wrong) issues.push({ level: 'error', text: 'Das gewählte Betriebssystem passt nicht zu dieser Gerätekategorie oder ist noch nicht veröffentlicht.' });
@@ -202,25 +206,25 @@ export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = f
   const metal = MATERIALS[sp.back]?.metal === 1 && st.battery?.x.wireless; if (metal && C.diag && sp.cat !== 'laptop') issues.push({ level: 'warn', text: 'Metallrückseite: Kabelloses Laden funktioniert nur über ein Fenster (−50 %).' });
 
   /* Wärme und Leistung */
-  const peakW = (st.chip?.power ?? 0) * (1 + 0); const cap = R.cool * (1 + (st.cooling?.x.cap ?? 0) * coolPos) * Math.pow(sp.w * sp.h / (C.def.w * C.def.h), 0.5) * (0.85 + 0.15 * (mb.metal + mf.metal));
-  const ratio = st.chip ? peakW * near / cap : 0; const throttle = ratio > 1 ? Math.pow(1 / ratio, 0.45) : 1; const temp = 27 + 14 * Math.min(1.9, ratio);
+  const peakW = (st.chip?.power ?? 0) + (hs?.watt ?? 0); const cap = rk ? rk.cooling : R.cool * (1 + (st.cooling?.x.cap ?? 0) * coolPos) * Math.pow(sp.w * sp.h / (C.def.w * C.def.h), 0.5) * (0.85 + 0.15 * (mb.metal + mf.metal));
+  const ratio = st.chip ? peakW * near / cap : 0; const throttle = (ratio > 1 ? Math.pow(1 / ratio, 0.45) : 1) * (rk ? clamp(rk.supply / rk.watt, 0.05, 1) : 1); const temp = 27 + 14 * Math.min(1.9, ratio);
   if (temp > 47) issues.push({ level: 'warn', text: `Bis zu ${temp.toFixed(0)} °C unter Last. Der Prozessor drosselt auf ${Math.round(throttle * 100)} %.` });
   const memF = C.ram[0]! > 0 ? clamp(Math.pow(sp.ram / Math.max(1, os.ram * 6.2), 0.18), 0.55, 1.1) * Math.pow(st.memory?.x.speed ?? 1, 0.4) * Math.pow(st.storage?.x.speed ?? 1, 0.25) : 1;
   const raw = (st.chip?.score ?? R.perf * 0.6) * (0.35 + 0.65 * throttle) * memF; const f = (v: number, r: number, e: number) => 100 * Math.pow(Math.max(0.001, v / r), e);
   /* Akku */
-  const drain = Math.max(0.004, ((st.chip?.power ?? 0) * R.duty + scr.area * (st.display?.power ?? 0) * (DISP_DUTY[sp.cat] ?? 0) + BASE_W[sp.cat] + (st.radio && sp.cat === 'phone' ? st.radio.power : 0) + (st.mic?.power ?? 0) * (sp.cat === 'headphones' ? 1.6 : 0.3) + (st.speaker && (sp.cat === 'speaker' || sp.cat === 'headphones') ? st.speaker.x.watt! * (sp.cat === 'speaker' ? 0.09 : 0.002) : 0)) * (1 + os.drain / 100));
+  const drain = Math.max(0.004, ((st.chip?.power ?? 0) * R.duty + scr.area * (st.display?.power ?? 0) * (DISP_DUTY[sp.cat] ?? 0) + BASE_W[sp.cat] + (hs ? hs.watt * 0.7 : 0) + (st.radio && sp.cat === 'phone' ? st.radio.power : 0) + (st.mic?.power ?? 0) * (sp.cat === 'headphones' ? 1.6 : 0.3) + (st.speaker && (sp.cat === 'speaker' || sp.cat === 'headphones') ? st.speaker.x.watt! * (sp.cat === 'speaker' ? 0.09 : 0.002) : 0)) * (1 + os.drain / 100));
   const life = sp.wh > 0 ? sp.wh * (0.94) / drain : 0; const chg = st.battery ? 1 + (Math.sqrt(st.battery.x.charge! / 30) - 1) * 0.12 + st.battery.x.wireless! * (metal ? 0.0025 : 0.005) + (st.battery.x.cycles! - 800) / 14000 : 1;
   const z = Object.fromEntries(DIM_KEYS.map(d => [d, 0])) as Scores;
-  z.perf = f(raw, R.perf, 0.65); z.ai = 0.55 * f((st.chip?.x.npu ?? 0) + 0.5, 45, 0.42) + 0.45 * Math.min(190, os.ai * 1.35);
+  z.perf = f(raw, R.perf, 0.65); z.ai = 0.55 * f((st.chip?.x.npu ?? 0) + 0.5, rk ? 12000 : 45, 0.42) + 0.45 * (rk ? f(rk.ram + 1, 1500, 0.4) : Math.min(190, os.ai * 1.35)); if (hs) z.display = hs.q;
   if (st.display) z.display = st.display.x.q! * Math.pow(Math.min(1.25, st.display.x.ppi! / R.ppi), 0.35) * (1 + clamp((sp.diag - C.def.diag) / C.def.diag, -0.3, 0.4) * 0.35);
   if (st.camera) z.camera = st.camera.score * (0.96 + 0.0016 * Math.min(40, os.ai));
-  z.battery = sp.cat === 'accessory' ? f(sp.wh, 18, 0.5) * chg : sp.cat === 'speaker' && !sp.wh ? 62 : f(life, R.life, 0.72) * chg;
+  z.battery = sp.cat === 'accessory' ? f(sp.wh, 18, 0.5) * chg : ['speaker', 'server', 'tower', 'holo', 'monitor'].includes(sp.cat) && !sp.wh ? 62 : f(life, R.life, 0.72) * chg;
   if (st.speaker) z.audio = st.speaker.score * 1.32 * Math.pow(clamp(st.speaker.x.watt! / AUDIO_W[sp.cat], 0.15, 1.8), 0.2) * (sp.cat === 'headphones' ? 0.9 + 0.09 * (st.mic?.x.anc ?? 0) : 1 + 0.02 * (st.mic?.x.anc ?? 0)) * (sp.cat === 'speaker' ? Math.pow(avail / 1666, 0.1) : 1);
   const thin = clamp((C.def.d / sp.d - 1) * 34, -14, 15), sbr = C.diag && sp.cat !== 'headset' ? scr.w * scr.h / (sp.w * sp.h) : 0.85;
   z.design = 47 + mf.design * 0.5 + mb.design * 0.7 + thin + (sbr - 0.82) * 90 + Math.min(5, sp.colors.length) * 1.4 + sp.build * 2.6 + (st.controls ? st.controls.score * 0.15 : 2) + (sp.notch === 'none' ? 4 : sp.notch === 'hole' ? 2 : 0) + clamp(6 - Math.abs(sp.corner - C.def.corner) * 0.4, -4, 6);
   z.software = os.score * (os.ram > sp.ram && C.ram[0]! > 0 ? 0.7 : 1) + (st.storage?.x.sec ?? 0) * 2 + (st.sensors?.score ?? 0) * 0.25;
   z.build = 34 * (mf.strength + mb.strength) * 0.5 + sp.build * 8.5 + sp.ip * 1.7 + (relN ? relSum / relN - 1 : 0) * 80 + (st.sensors && sp.cat === 'watch' ? st.sensors.x.health! * 4 : 0);
-  z.connect = (st.radio ? st.radio.score * sig : 45) + (st.ports?.score ?? 0) * 0.6;
+  z.connect = (st.radio ? st.radio.score * sig : 45) + (st.ports?.score ?? 0) * 0.6 + (rk ? Math.log2(1 + rk.net / 25) * 6 : 0);
   if (st.sensors && sp.cat === 'watch') z.connect += st.sensors.score * 0.6;
   for (const d of DIM_KEYS) z[d] = Math.max(1, z[d] * (1 + patent(d) / 100));
   let wsum = 0, lg = 0; for (const d of DIM_KEYS) { const w = C.weights[d] ?? 0; if (w) { wsum += w; lg += w * Math.log(z[d]); } } const overall = Math.exp(lg / wsum);
@@ -231,7 +235,7 @@ export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = f
   const px = st.display ? `${Math.round(scr.w / 25.4 * st.display.x.ppi! / 2) * 2} × ${Math.round(scr.h / 25.4 * st.display.x.ppi! / 2) * 2}` : '';
   return {
     scores: z, overall, bom: bom.sort((a, b) => b.cost - a.cost), material, assembly, unit: material + assembly, weight, temp, throttle, peakW, life, drain, defect, complexity, work, issues,
-    bench: { single: Math.round((st.chip ? st.chip.x.cpu! / Math.pow(Math.max(1, N(getPart(s, sp.parts.chip)?.params.cpu)), 0.62) : 0) * 95), multi: Math.round((st.chip?.x.cpu ?? 0) * 92 * throttle), gpu: Math.round((st.chip?.x.gpu ?? 0) * 120 * throttle), ai: Math.round((st.chip?.x.npu ?? 0) * 88 * throttle), sustained: throttle },
+    bench: { single: Math.round((st.chip && !rk ? st.chip.x.cpu! / Math.pow(Math.max(1, N(getPart(s, sp.parts.chip)?.params.cpu)), 0.62) : 0) * 95), multi: Math.round((st.chip?.x.cpu ?? 0) * 92 * throttle), gpu: Math.round((st.chip?.x.gpu ?? 0) * 120 * throttle), ai: Math.round((st.chip?.x.npu ?? 0) * 88 * throttle), sustained: throttle },
     volume: { used, avail }, res: px, body: inst(1, sbr), repair: clamp(10 - complexity * 0.35 - (sp.ip > 7 ? 1 : 0) + (sp.build > 3 ? 0.5 : 0) + (sp.back === 'plastic' ? 1 : 0), 1, 10), lifeYears: clamp(2 + (st.battery ? st.battery.x.cycles! / 400 : 3) + (0.05 - defect) * 20, 1.2, 12), os,
   };
 }
@@ -250,5 +254,5 @@ export function defaultSpec(s: GameState, cat: Cat, tier = 'Standard'): ProductS
   const up = (a: number[], v: number) => { const i = a.indexOf(v); return a[clamp(i + t, 0, a.length - 1)] ?? v; };
   return { cat, tier, parts, diag: +(D.diag * scale).toFixed(1), ratio: C.ratio ?? 1, wh: +(D.wh * Math.pow(scale, 2.2)).toFixed(1), ram: up(C.ram, D.ram), stor: up(C.stor, D.stor), storOptions: C.stor.filter(v => v >= up(C.stor, D.stor)).slice(0, 3),
     w: Math.round(clamp(D.w * scale, C.w[0], C.w[1])), h: Math.round(clamp(D.h * scale, C.h[0], C.h[1])), d: D.d, corner: D.corner, edge: D.edge, frame: cat === 'headphones' || cat === 'accessory' ? 'plastic' : 'aluminium', back: cat === 'phone' ? 'glass' : cat === 'speaker' || cat === 'headset' ? 'fabric' : cat === 'headphones' || cat === 'accessory' ? 'plastic' : 'aluminium',
-    colors: ['Graphit', 'Silber'], cam: { x: 0.24, y: 0.14, style: 'square' }, notch: 'hole', portSide: 'bottom', layout: autoLayout(cat), build: 2 + Math.max(0, t), ip: cat === 'phone' || cat === 'watch' ? 5 : 0, osId: s.os.find(o => o.platform === C.platform && o.live)?.id ?? '' };
+    colors: ['Graphit', 'Silber'], cam: { x: 0.24, y: 0.14, style: 'square' }, notch: 'hole', portSide: 'bottom', ...(cat === 'server' ? { bays: starterBays() } : cat === 'tower' ? { bays: towerBays(), grill: 'dots' as const, grips: true } : cat === 'holo' ? { holo: defHolo() } : cat === 'monitor' ? { stand: 'foot' as const } : {}), layout: autoLayout(cat), build: 2 + Math.max(0, t), ip: cat === 'phone' || cat === 'watch' ? 5 : 0, osId: s.os.find(o => o.platform === C.platform && o.live)?.id ?? '' };
 }
