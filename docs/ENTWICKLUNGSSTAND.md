@@ -28,8 +28,9 @@
 
 ## Bekannte Grenzen
 
-- **Grafik:** Alle Modelle entstehen aus Programmcode, ohne gescannte Materialien oder gekaufte Figuren. Das Ergebnis ist sauber und stimmig, aber nicht fotorealistisch. Figuren wirken stilisiert.
-- **Kein Raytracing.** Spiegelungen kommen aus einer Umgebungstextur und in den hohen Stufen aus einem Bodenspiegel.
+- **Grafik:** Menschen, Materialien, Pflanzen und Sofa stammen aus gemeinfreien 3D- und Fotodaten, Geräte und übrige Möbel aus Programmcode. Das Ergebnis ist deutlich realistischer als zuvor, erreicht aber keine Filmqualität: Gesichter haben wenig Mimik, Haare und Kleidung bewegen sich nicht einzeln, es gibt 14 verschiedene Kunden und 2 Mitarbeiter, die sich wiederholen.
+- **Kein Raytracing.** Der Store nimmt sein eigenes Licht mit einer Sonde in der Raummitte auf; das ergibt stimmige Aufhellung und Spiegelungen, aber keine exakten. Dazu kommen Bodenspiegel und Umgebungsverdeckung in den Stufen Hoch und Ultra.
+- **Ladezeit:** Beim ersten Öffnen des Stores werden rund 9 MB geladen, dazu 1,0 bis 1,7 MB je neuer Figur. Bis dahin sind einfachere Materialien zu sehen.
 - **KI:** Assistent und Manager arbeiten mit festen, nachvollziehbaren Regeln auf den Spieldaten. Es ist kein Sprachmodell angebunden.
 - **Freies Gestalten** heißt: Regler für Form, Maße, Material und Bauteile. Freies Modellieren einzelner Flächen gibt es nicht.
 - **Sprachen:** Der Online-Store ist in fünf Sprachen verfügbar, die Verwaltung nur auf Deutsch. Einzelne Texte im Online-Store sind noch deutsch.
@@ -39,10 +40,6 @@
 ## Sinnvolle nächste Schritte
 
 1. Messung auf echten Geräten, danach gezielte Optimierung.
-2. Hochwertige Figuren und Materialien als Modelldateien einbinden.
+2. Mehr Figuren, Sitzen und Gespräche als Bewegungen, kleinere Modellfassungen für schwache Geräte.
 3. Optional ein Sprachmodell für den Assistenten anbinden.
 4. Balancing nach echtem Spielfeedback, besonders in späten Jahren.
-
-## In Arbeit: neue Figuren und Materialien
-
-Begonnen, im Spiel noch **nicht aktiv**: `scripts/assets/people.py` baut realistische Figuren aus gemeinfreien MakeHuman-Daten (CC0), `src/three/avatars.ts` bewegt sie. Bis die Modelle geprüft und eingebunden sind, zeigt der Store weiter die einfachen Figuren aus `src/three/people.ts`.

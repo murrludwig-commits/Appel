@@ -55,3 +55,13 @@ Passwörter werden mit scrypt und eigenem Salt gespeichert, Sitzungen nur als Ha
 - **Neue Aktion:** Funktion in `actions.ts`, sie ist danach typgeprüft über `act` verfügbar.
 - **Neues Feld im Spielstand:** `VERSION` erhöhen und einen Schritt in `STEPS` (`newgame.ts`) ergänzen.
 - **Neue Seite:** Eintrag in `NAV` (`ui/Shell.tsx`), sie erscheint automatisch in Menü und Suche.
+
+## 3D-Dateien
+
+Die Dateien unter `public/assets3d` werden beim Öffnen des Stores nachgeladen (`src/three/assets.ts`). Fehlen sie, etwa beim Öffnen der Einzeldatei ohne Webserver, zeigt das Spiel die errechneten Materialien und einfache Figuren.
+
+- `scripts/assets/people.py` setzt Figuren aus MakeHuman-Daten zusammen: Körperform, Gesicht, Haut, Haare, Kleidung, 25 Knochen und zwei Gesichtsformen.
+- `scripts/assets/kit.py` übernimmt Materialien und Möbel von Poly Haven.
+- `src/three/avatars.ts` bewegt die Figuren mit Gelenkwinkeln aus der Ganganalyse, `src/three/geo.ts` baut die Gerätekörper, `src/three/aopass.ts` berechnet die Umgebungsverdeckung.
+
+Die Herkunft aller Dateien steht in `public/assets3d/NACHWEISE.md`.

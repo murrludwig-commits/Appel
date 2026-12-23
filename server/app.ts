@@ -8,7 +8,7 @@ import type { DatabaseSync } from 'node:sqlite';
 
 const kdf = promisify(scrypt) as (p: string, s: Buffer, n: number) => Promise<Buffer>;
 const SESSION = 30 * 864e5, MAX_BODY = 12 * 1024 * 1024, KEEP = 8, BACKUP_EVERY = 10 * 60e3;
-const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png' };
+const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.glb': 'model/gltf-binary' };
 class Http extends Error { code: number; extra?: object; constructor(code: number, msg: string, extra?: object) { super(msg); this.code = code; this.extra = extra; } }
 interface SaveRow { id: string; title: string; info: string; rev: number; updated: number; data: Uint8Array }
 
@@ -51,7 +51,7 @@ export function createApp(db: DatabaseSync, opts: { dist?: string; secure?: bool
   async function file(res: ServerResponse, path: string): Promise<void> {
     if (!opts.dist) throw new Http(404, 'Nicht gefunden.'); const root = resolve(opts.dist); let f = normalize(join(root, path)); if (f !== root && !f.startsWith(root + sep)) throw new Http(404, 'Nicht gefunden.');
     if (!(await stat(f).then(s => s.isFile(), () => false))) { if (extname(f)) throw new Http(404, 'Nicht gefunden.'); f = join(root, 'index.html'); } const d = await readFile(f).catch(() => { throw new Http(503, 'Die App ist noch nicht gebaut. Führe zuerst „npm run build“ aus.'); });
-    res.writeHead(200, { 'Content-Type': MIME[extname(f)] ?? 'application/octet-stream', 'Cache-Control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache', 'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'" }); res.end(d);
+    res.writeHead(200, { 'Content-Type': MIME[extname(f)] ?? 'application/octet-stream', 'Cache-Control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : path.startsWith('/assets3d/') ? 'public, max-age=86400' : 'no-cache', 'Content-Security-Policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'" }); res.end(d);
   }
   return createServer((req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'same-origin');
