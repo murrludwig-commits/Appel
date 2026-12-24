@@ -12,6 +12,7 @@ import { Viewer, type ViewerApi } from '../../three/Viewer.tsx';
 import { chat } from '../AiDock.tsx';
 import { act, Btn, Empty, Page, Panel, Range, Select, Tabs, Text } from '../kit.tsx';
 import { dimsOf, specRows } from './products.tsx';
+import { PackStudio } from './pack.tsx';
 
 /* Vorstellung: ein Film mit Kamerafahrten und Musik, dazu Werbebilder. */
 const SHOTS: Record<string, string> = { zoom: 'Heranfahren', rise: 'Von unten hoch', orbit: 'Umrundung', close: 'Nahaufnahme', back: 'Rückseite', top: 'Von oben', explode: 'Zerlegt', live: 'In Bewegung' };
@@ -32,9 +33,9 @@ const canon = (p: Product): Film => p.film ?? firstFilm(p);
 const errText = (e: unknown) => e instanceof AiError ? e.message : 'Das hat nicht geklappt. Versuch es bitte noch einmal.';
 
 export function ShowPage() {
-  const s = useGame(), [pid, setPid] = useState(app.arg || s.products.at(-1)?.id || ''), [tab, setTab] = useState<'film' | 'ads'>('film'), p = product(s, pid) ?? s.products.at(-1);
+  const s = useGame(), [pid, setPid] = useState(app.arg || s.products.at(-1)?.id || ''), [tab, setTab] = useState<'film' | 'ads' | 'pack'>('film'), p = product(s, pid) ?? s.products.at(-1);
   if (!p) return <Page title="Vorstellen"><Panel><Empty>Entwirf zuerst ein Gerät. Danach drehst du hier seinen Film und gestaltest Werbebilder.</Empty><Btn p onClick={() => app.go('products')}>Gerät entwerfen</Btn></Panel></Page>;
-  return <Page title="Vorstellen" actions={<div style={{ minWidth: 200 }}><Select v={p.id} on={setPid} opts={s.products.map(p => ({ v: p.id, l: p.name }))} /></div>}><Tabs items={[['film', 'Film'], ['ads', 'Werbebilder']]} v={tab} on={setTab} />{tab === 'film' ? <FilmEditor key={p.id} p={p} /> : <Ads key={p.id} p={p} />}</Page>;
+  return <Page title="Vorstellen" actions={<div style={{ minWidth: 200 }}><Select v={p.id} on={setPid} opts={s.products.map(p => ({ v: p.id, l: p.name }))} /></div>}><Tabs items={[['film', 'Film'], ['ads', 'Werbebilder'], ['pack', 'Verpackung']]} v={tab} on={setTab} />{tab === 'film' ? <FilmEditor key={p.id} p={p} /> : tab === 'pack' ? <PackStudio key={p.id} p={p} /> : <Ads key={p.id} p={p} />}</Page>;
 }
 
 function FilmEditor({ p }: { p: Product }) {

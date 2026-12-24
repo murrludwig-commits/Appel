@@ -43,7 +43,7 @@ export interface Product {
   hype: number; preorders: Record<string, number>; waitlist: Record<string, number>;
   sold: number; soldBy: Record<string, number>; revenue: number; soldDays: number[];
   returns: number; defect: number; rating: number; ratings: number; reviews: Review[];
-  active: number; favorite: boolean; parent?: string; discount: number; /** Vorstellung als Film */ film?: Film; /** false: nimmt nicht am Verbund teil */ link?: boolean;
+  active: number; favorite: boolean; parent?: string; discount: number; /** Vorstellung als Film */ film?: Film; pack?: Pack; /** false: nimmt nicht am Verbund teil */ link?: boolean;
 }
 export interface Employee {
   id: string; name: string; dept: Dept; skill: number; exp: number; salary: number; sat: number; hours: number;
@@ -70,7 +70,11 @@ export interface OsVersion {
   id: string; ver: string; features: string[]; channel: 'beta' | 'stable'; status: 'dev' | 'live' | 'old';
   work: number; done: number; bugs: number; found: number; day: number; kind: 'major' | 'minor' | 'patch'; note: string; design?: OsDesign
 }
-export interface OsDesign { accent: string; wall: string; icon: string; grid: number; font: number; glass: number; anim: string; widgets: string[]; controls: string[]; dark: boolean;
+/** Verpackung */
+export interface Pack { kind: string; color: string; inner: string; ink: string; print: string; finish: string; line: string; extras: string[] }
+/** Zifferblatt der Uhr */
+export interface WatchFace { kind: string; /** kleine Anzeigen */ comps?: string[]; color?: string; hand?: string; bg?: string; ticks?: string; sec?: boolean }
+export interface OsDesign { face?: WatchFace; accent: string; wall: string; icon: string; grid: number; font: number; glass: number; anim: string; widgets: string[]; controls: string[]; dark: boolean;
   /** Eigene Farben, Muster und Zeichnung des Hintergrunds */ bg?: [string, string, string]; style?: string; ink?: Ink[];
   /** Aussehen der Symbole und der Uhr */ look?: string; size?: number; names?: boolean; clock?: string; round?: number; dock?: number;
   /** Reihenfolge, ausgeblendete und angepasste Apps */ order?: string[]; hide?: string[]; own?: Record<string, { n?: string; c?: string; g?: number; /** selbst gezeichnetes Symbol */ ink?: Ink[] }>; mem?: string;
