@@ -84,6 +84,7 @@
 - Große Vorstellung (`src/three/stage3d.ts`, `src/ui/pages/premiere.tsx`): Bühne mit Leinwand, Moderator, Publikum, Scheinwerfern, Applaus und Konfetti; spielt die Szenen des Films
 - Store: Kleinteile weit entfernter Geräte werden nicht gezeichnet (`markMinor` in `src/three/merge.ts`)
 - Falt-Handys schließen flach, mit runder Scharnierkante (`spine` in `src/three/newdevices.ts`); beim Dreifach-Falter legt sich das Display außen um die Kante
+- Vorstellung und Film: Es läuft nur noch eine 3D-Szene, die Bühne vereinfacht sich bei Rucklern stufenweise selbst
 - 133 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
 - Browsertests in Chromium: alle Seiten am Desktop, zwölf Ansichten im Handyformat, vollständiger Spielablauf mit Konto, Export und Import.
 - Der Browsertest lief mit Software-Rendering. **Bildraten auf echten Grafikkarten, Handys und Tablets sind nicht gemessen**, ebenso andere Browser.
