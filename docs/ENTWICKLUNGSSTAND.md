@@ -63,7 +63,11 @@
 - Abteilungen (`src/sim/areas.ts`): 10 Bereiche mit Modellen als Startpunkt. Neu: Mini- und Studio-Computer (`src/three/compact.ts`), vier Laptops, Sport-Uhr
 - Gesundheit (`src/sim/health.ts`): 9 Sensoren, Messlichter, Messhäufigkeit und Qualität, nur für Uhr und Ring
 - Chip-Studio: Startauswahl mit Bildern, eigene Chips als Leiste, Reiter Kerne, Block, Technik, 3D, automatisches Ergänzen und Verbinden
-- 85 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
+- Realistische Größen (`limits`, `tooBig` in `engineering.ts`): Geräte bleiben in echten Maßen, was nicht passt, wird mit Begründung abgelehnt. In den Einstellungen abschaltbar (`wild`). Ältere, größere Geräte bleiben erhalten.
+- Fertige Größen für jede Geräteart und Ringgrößen nach Fingerumfang (`sizes.ts`).
+- Gewicht in Gramm (`heft`), leichter bedeutet weniger stabil.
+- Zurück und Vor je Gerät (`store.ts`) und im Chip-Studio, auch mit Strg+Z. Der Verlauf gilt bis zum Neuladen.
+- 93 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
 - Browsertests in Chromium: alle Seiten am Desktop, zwölf Ansichten im Handyformat, vollständiger Spielablauf mit Konto, Export und Import.
 - Der Browsertest lief mit Software-Rendering. **Bildraten auf echten Grafikkarten, Handys und Tablets sind nicht gemessen**, ebenso andere Browser.
 

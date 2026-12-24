@@ -190,7 +190,7 @@ export const CATS: Record<Cat, CatDef> = {
     weights: { perf: 14, ai: 10, display: 0, camera: 44, battery: 0, audio: 0, design: 14, software: 8, build: 5, connect: 5 }, units: 9, growth: 0.3, season: 0.4, assembly: 12, minutes: 1.2, work: 190, platform: 'none',
     def: { diag: 0, wh: 0, ram: 0, stor: 0, w: 128, h: 32, d: 28, corner: 15, edge: 0.7, tiers: { camera: 1, chip: 0, ports: 0, radio: 1 } } },
   ring: { name: 'Smart-Ring', plural: 'Smart-Ringe', req: ['battery', 'sensors', 'radio'], opt: ['controls', 'mic'],
-    wh: [0.04, 0.4], ram: [0], stor: [0], w: [17, 30], h: [4, 14], d: [1.8, 5],
+    wh: [0.04, 0.4], ram: [0], stor: [0], w: [17.6, 31], h: [3, 12], d: [1.8, 4],
     ref: { perf: 2, life: 120, price: 240, ppi: 1, watt: 0.01, duty: 0.01, vol: 2.1, cool: 1, weight: 5 },
     weights: { perf: 0, ai: 0, display: 0, camera: 0, battery: 30, audio: 0, design: 32, software: 10, build: 14, connect: 14 }, units: 14, growth: 0.35, season: 0.5, assembly: 7, minutes: 0.8, work: 170, platform: 'none',
     def: { diag: 0, wh: 0.09, ram: 0, stor: 0, w: 22, h: 8, d: 2.6, corner: 4, edge: 0.8, tiers: { battery: 1, sensors: 1, radio: 0 } } },

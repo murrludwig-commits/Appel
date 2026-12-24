@@ -45,7 +45,8 @@ export function getPart(s: GameState, id: string | undefined): ComponentDesign |
   return s.components.find(c => c.id === id) ?? null;
 }
 /** Maßgrenzen einer Geräteart. Beim freien Gestalten deutlich weiter. */
-export function limits(s: { money?: number }, cat: Cat): { w: number[]; h: number[]; d: number[]; diag?: number[]; wh: number[]; ram: number[]; stor: number[] } { const C = CATS[cat]; if ((s.money ?? 2) >= 2) return C; const g = (r: readonly number[], a: number, b: number) => [+(r[0]! * a).toFixed(1), Math.round(r[1]! * b)], more = (l: readonly number[], to: number) => { const o = [...l]; while (o.at(-1)! > 0 && o.at(-1)! * 2 <= to) o.push(o.at(-1)! * 2); return o; }; return { w: g(C.w, 0.4, 3), h: g(C.h, 0.4, 3), d: g(C.d, 0.3, 8), ...(C.diag ? { diag: g(C.diag, 0.4, 3) } : {}), wh: C.wh[1] < 1 ? [C.wh[0] * 0.5, C.wh[1] * 10] : g(C.wh, 0.3, 20), ram: more(C.ram, 2048), stor: more(C.stor, 65536) }; }
+/** Realistische Maße je Geräteart. Nur wer sie in den Einstellungen abschaltet, darf weit darüber hinaus. */
+export function limits(s: { money?: number; wild?: boolean }, cat: Cat): { w: number[]; h: number[]; d: number[]; diag?: number[]; wh: number[]; ram: number[]; stor: number[] } { const C = CATS[cat]; if ((s.money ?? 2) >= 2) return C; const g = (r: readonly number[], a: number, b: number) => [+(r[0]! * a).toFixed(1), Math.round(r[1]! * b)], more = (l: readonly number[], to: number) => { const o = [...l]; while (o.at(-1)! > 0 && o.at(-1)! * 2 <= to) o.push(o.at(-1)! * 2); return o; }; if (!s.wild) return { ...C, ram: more(C.ram, C.ram.at(-1)! * 2), stor: more(C.stor, C.stor.at(-1)! * 2) }; return { w: g(C.w, 0.4, 3), h: g(C.h, 0.4, 3), d: g(C.d, 0.3, 8), ...(C.diag ? { diag: g(C.diag, 0.4, 3) } : {}), wh: C.wh[1] < 1 ? [C.wh[0] * 0.5, C.wh[1] * 10] : g(C.wh, 0.3, 20), ram: more(C.ram, 2048), stor: more(C.stor, 65536) }; }
 export const yearOf = (s: { hour: number }) => Math.floor(s.hour / 24 / 365);
 export function partChoices(s: GameState, kind: Kind): ComponentDesign[] {
   const y = yearOf(s); return [...[0, 1, 2].map(t => getPart(s, `sup:${kind}:${t}:${y}`)!), ...s.components.filter(c => c.kind === kind && c.status === 'ready')];
@@ -168,12 +169,22 @@ export function roomOf(s: GameState, sp: ProductSpec): { used: number; avail: nu
   for (const k of Object.keys(MORE) as Kind[]) if (sp.parts[k] && (C.req.includes(k) || C.opt.includes(k)) && !(k === 'chip' && hasBays(sp.cat)) && !(k === 'battery' && !(sp.wh > 0))) { const c = countOf(sp, k), per = evaluate(s, { ...sp, more: { ...sp.more, [k]: c } }).volume.used - used; fits[k] = Math.max(0, Math.min(50 - c, per > 0 ? Math.floor(free / per + 1e-6) : 0)); }
   return { used, avail, fits, maxWh: bat ? Math.max(0, sp.wh + free * partStats(bat).x.density! / n) : 0 };
 }
+export const roomLeft = (s: GameState, sp: ProductSpec): number => { const v = evaluate(s, sp).volume; return v.avail - v.used + 1e-6; };
+export const HEFT: [number, number] = [0.7, 1.6];
+export const heftOf = (sp: ProductSpec): number => clamp(sp.heft ?? 1, HEFT[0], HEFT[1]);
+/** Gewicht in Gramm bei normaler Bauweise und der einstellbare Bereich */
+export function gramsOf(s: GameState, sp: ProductSpec): { base: number; min: number; max: number } { const base = evaluate(s, { ...sp, heft: 1 }).weight; return { base, min: base * HEFT[0], max: base * HEFT[1] }; }
+/** Sagt im Klartext, warum etwas nicht in eine realistische Größe passt. before: Stand vor der Änderung. */
+export function tooBig(s: GameState, sp: ProductSpec, before: ProductSpec): string {
+  if (s.wild) return ''; const L = limits(s, sp.cat), n = (v: number) => Math.round(v).toLocaleString('de-DE'), over = (['w', 'h', 'd'] as const).filter(k => sp[k] > L[k][1]! + 0.05 && sp[k] > before[k] + 0.05), v = evaluate(s, sp).volume, v0 = evaluate(s, before).volume, full = v.used > v.avail + 1e-6 && v.used - v.avail > v0.used - v0.avail + 1e-6; if (!over.length && !full) return '';
+  const side = getPart(s, sp.parts.chip), big = side && !hasBays(sp.cat) ? Math.sqrt(partStats(side).x.area ?? 0) + 4 : 0; return `${big > L.w[1]! || (sp.cat !== 'holo' && big > L.h[1]!) ? `Der Chip ist mit ${n(big - 4)} mm zu groß für dieses Gerät` : 'Das passt nicht mehr hinein'}. ${CATS[sp.cat].name}: höchstens ${n(L.w[1]!)} × ${n(L.h[1]!)} × ${n(L.d[1]!)} mm. Nimm weniger oder kleinere Teile.`;
+}
 /** Das Gehäuse wächst von selbst, bis Display und alle Bauteile hineinpassen. */
 /** Baut so viel Kühlung ein, bis der Chip nicht mehr drosselt. Das Gehäuse wächst dabei mit. */
 export function coolDown(s: GameState, sp: ProductSpec): Partial<ProductSpec> | null {
   if (![...CATS[sp.cat].req, ...CATS[sp.cat].opt].includes('cooling')) return null; let best: Partial<ProductSpec> | null = null, low = evaluate(s, sp).temp;
   const ids = [...new Set([sp.parts.cooling, ...partChoices(s, 'cooling').map(c => c.id)])].filter((x): x is string => !!x);
-  for (const n of [1, 2, 3, 4, 6, 8, 12, 18, 26, 36, 50]) for (const id of ids) { const x: Partial<ProductSpec> = { parts: { ...sp.parts, cooling: id }, more: { ...sp.more, cooling: Math.max(n, id === sp.parts.cooling ? 1 + (sp.more?.cooling ?? 0) : 1) - 1 } }, all = { ...sp, ...x }; Object.assign(x, growCase(s, all)); const t = evaluate(s, { ...all, ...x }).temp; if (t < low - 0.2) { low = t; best = x; } if (t <= 47) return x; }
+  for (const n of [1, 2, 3, 4, 6, 8, 12, 18, 26, 36, 50]) for (const id of ids) { const x: Partial<ProductSpec> = { parts: { ...sp.parts, cooling: id }, more: { ...sp.more, cooling: Math.max(n, id === sp.parts.cooling ? 1 + (sp.more?.cooling ?? 0) : 1) - 1 } }, all = { ...sp, ...x }; Object.assign(x, growCase(s, all)); if (tooBig(s, { ...all, ...x }, sp)) continue; const t = evaluate(s, { ...all, ...x }).temp; if (t < low - 0.2) { low = t; best = x; } if (t <= 47) return x; }
   return best;
 }
 export function growCase(s: GameState, sp: ProductSpec, patch: Partial<ProductSpec> = {}): Partial<ProductSpec> {
@@ -182,11 +193,12 @@ export function growCase(s: GameState, sp: ProductSpec, patch: Partial<ProductSp
     if (q.wrap && !q.outline) { /* Randlos: Display und Gehäuse sind gleich groß */ if (patch.diag !== undefined && patch.w === undefined && patch.h === undefined) { const z = screenSize(q); up({ w: +z.w.toFixed(1), h: +z.h.toFixed(1) }); } const land = isLand(sp.cat); up({ diag: +(Math.hypot(q.w, q.h) / 25.4).toFixed(3), ratio: +(land ? q.w / q.h : q.h / q.w).toFixed(5) }); }
     else { const z = screenSize(q); if (z.w + 1 > q.w + 0.05) up({ w: ceil(z.w + 1) }); if (z.h + 1 > q.h + 0.05) up({ h: ceil(z.h + 1) }); }
   }
+  /* Beim Ring bleibt die Ringgröße fest, nur das Band wird dicker oder breiter */ const ring = sp.cat === 'ring', hug = () => { if (ring && q.finger !== undefined) up({ w: +(q.finger + 2 * q.d).toFixed(2) }); }; if (ring && patch.w !== undefined && patch.finger === undefined) up({ finger: +Math.max(6, patch.w - 2 * q.d).toFixed(2) }); hug();
   if (q.wh > 0 && !q.parts.battery) up({ wh: 0 }); if (getPart(s, q.parts.cooling) && partStats(getPart(s, q.parts.cooling)!).x.fan && q.d < 12) up({ d: 12 });
   /* Vorhandene Netzteile und Kühlungen ziehen mit, wenn stärkere Karten sie überfordern */ if (hasBays(sp.cat) && patch.bays) { const l = balanceBays(s, q); up({ bays: q.bays!.map((b, i) => b && (b.t === 'power' || b.t === 'cool') && l[i]?.t === b.t && l[i]!.n > b.n ? { ...b, n: l[i]!.n } : b) }); }
   /* Auch ein riesiger Chip muss flach ins Gehäuse passen */ if (!hasBays(sp.cat) && q.parts.chip) { const c = getPart(s, q.parts.chip), side = c ? Math.sqrt(partStats(c).x.area ?? 0) + 4 : 0; if (side > q.w) up({ w: ceil(side) }); if (side > q.h && sp.cat !== 'holo') up({ h: ceil(side) }); if (side > q.d && sp.cat === 'holo') up({ d: ceil(side) }); if (q.wrap && !q.outline) up({ diag: +(Math.hypot(q.w, q.h) / 25.4).toFixed(3) }); }
-  for (let i = 0; i < 24; i++) { const { used, avail } = evaluate(s, q).volume; if (used <= avail || q.d >= L.d[1]!) break; up({ d: Math.min(L.d[1]!, ceil(q.d * Math.max(1.001, used / avail))) }); }
-  /* Reicht die Tiefe nicht, wachsen auch Breite und Höhe */ for (let i = 0; i < 24; i++) { const { used, avail } = evaluate(s, q).volume; if (used <= avail) break; const f = Math.min(1.5, Math.max(1.02, Math.sqrt(used / avail))); up({ w: ceil(q.w * f), h: ceil(q.h * f) }); if (q.wrap && !q.outline) up({ diag: +(Math.hypot(q.w, q.h) / 25.4).toFixed(3) }); }
+  for (let i = 0; i < 24; i++) { const { used, avail } = evaluate(s, q).volume; if (used <= avail || q.d >= L.d[1]!) break; up({ d: Math.min(L.d[1]!, ceil(q.d * Math.max(1.001, used / avail))) }); hug(); }
+  /* Reicht die Tiefe nicht, wachsen auch Breite und Höhe */ for (let i = 0; i < 24; i++) { const { used, avail } = evaluate(s, q).volume; if (used <= avail) break; const f = Math.min(1.5, Math.max(1.02, Math.sqrt(used / avail))); const cap = (v: number, m: number, now: number) => s.wild ? v : Math.min(v, Math.max(m, now)), nw = ring ? q.w : cap(ceil(q.w * f), L.w[1]!, q.w), nh = cap(ceil(q.h * f), L.h[1]!, q.h); if (nw === q.w && nh === q.h) break; up({ w: nw, h: nh }); if (q.wrap && !q.outline) up({ diag: +(Math.hypot(q.w, q.h) / 25.4).toFixed(3) }); }
   return o;
 }
 export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = false): Evaluation {
@@ -260,14 +272,14 @@ export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = f
   const thin = clamp((C.def.d / sp.d - 1) * 34, -14, 15), sbr = C.diag && sp.cat !== 'headset' ? scr.w * scr.h / (sp.w * sp.h) : 0.85;
   z.design = 47 + mf.design * 0.5 + mb.design * 0.7 + thin + (sbr - 0.82) * 90 + Math.min(5, sp.colors.length) * 1.4 + sp.build * 2.6 + (st.controls ? st.controls.score * 0.15 : 2) + (sp.notch === 'none' ? 4 : sp.notch === 'hole' ? 2 : 0) + clamp(6 - Math.abs(sp.corner - C.def.corner) * 0.4, -4, 6);
   z.software = os.score * (os.ram > sp.ram && C.ram[0]! > 0 ? 0.7 : 1) + (st.storage?.x.sec ?? 0) * 2 + (st.sensors?.score ?? 0) * 0.25;
-  z.build = 34 * (mf.strength + mb.strength) * 0.5 + sp.build * 8.5 + sp.ip * 1.7 + (relN ? relSum / relN - 1 : 0) * 80 + (st.sensors && isHealth(sp.cat) ? st.sensors.x.health! * 4 : 0);
+  z.build = (heftOf(sp) - 1) * 24 + 34 * (mf.strength + mb.strength) * 0.5 + sp.build * 8.5 + sp.ip * 1.7 + (relN ? relSum / relN - 1 : 0) * 80 + (st.sensors && isHealth(sp.cat) ? st.sensors.x.health! * 4 : 0);
   z.connect = (st.radio ? st.radio.score * sig : 45) + (st.ports?.score ?? 0) * 0.6 + (rk ? Math.log2(1 + rk.net / 25) * 6 : 0);
   if (st.sensors && isHealth(sp.cat)) z.connect += st.sensors.score * 0.6;
   for (const [, g] of gearOf(sp)) for (const [d, v] of Object.entries(g.up) as [Dim, number][]) z[d] *= 1 + v / 100;
   for (const d of DIM_KEYS) z[d] = Math.max(1, z[d] * (1 + patent(d) / 100));
   let wsum = 0, lg = 0; for (const d of DIM_KEYS) { const w = (d === 'camera' && !st.camera) || (d === 'audio' && !st.speaker) ? 0 : C.weights[d] ?? 0; if (w) { wsum += w; lg += w * Math.log(z[d]); } } const overall = Math.exp(lg / wsum);
 
-  const dens = (mf.density * 0.4 + mb.density * 0.6); const weight = R.weight * (0.22 + 0.38 * Math.min(2, sp.w * sp.h * sp.d / (C.def.w * C.def.h * C.def.d)) + 0.16 * dens / 2.6 * Math.pow(surf / 290, 0.05) + 0.24 * (C.def.wh ? sp.wh / C.def.wh : 1));
+  const dens = (mf.density * 0.4 + mb.density * 0.6); const weight = R.weight * (0.22 + 0.38 * Math.min(2, sp.w * sp.h * sp.d / (C.def.w * C.def.h * C.def.d)) + 0.16 * dens / 2.6 * Math.pow(surf / 290, 0.05) + 0.24 * (C.def.wh ? sp.wh / C.def.wh : 1)) * heftOf(sp);
   const defect = clamp(0.03 * (0.55 + complexity / 22) * (1.75 - (mf.strength + mb.strength) * 0.4) * (1 + Math.max(0, temp - 44) * 0.045) * [1.7, 1.25, 1, 0.75, 0.55][clamp(testing, 0, 4)]! * (1.35 - sp.build * 0.12) * (2 - (relN ? relSum / relN : 1)) * near * (1 - Math.min(0.4, patent('defect') / 100)), 0.003, 0.4);
   const work = Math.round(C.work * (0.5 + complexity / 24) * (0.85 + overall / 500 + own * 0.015) * [0.85, 0.93, 1, 1.18, 1.4][clamp(testing, 0, 4)]! * (derived ? 0.72 : 1));
   const px = st.display ? `${Math.round(scr.w / 25.4 * st.display.x.ppi! / 2) * 2} × ${Math.round(scr.h / 25.4 * st.display.x.ppi! / 2) * 2}` : '';
@@ -292,5 +304,5 @@ export function defaultSpec(s: GameState, cat: Cat, tier = 'Standard'): ProductS
   const up = (a: number[], v: number) => { const i = a.indexOf(v); return a[clamp(i + t, 0, a.length - 1)] ?? v; };
   return { cat, tier, parts, diag: +(D.diag * scale).toFixed(1), ratio: C.ratio ?? 1, wh: +(D.wh * Math.pow(scale, 2.2)).toFixed(1), ram: up(C.ram, D.ram), stor: up(C.stor, D.stor), storOptions: C.stor.filter(v => v >= up(C.stor, D.stor)).slice(0, 3),
     w: Math.round(clamp(D.w * scale, C.w[0], C.w[1])), h: Math.round(clamp(D.h * scale, C.h[0], C.h[1])), d: D.d, corner: D.corner, edge: D.edge, frame: ['headphones', 'accessory', 'glasses', 'console', 'drone', 'robot'].includes(cat) ? 'plastic' : 'aluminium', back: cat === 'phone' || cat === 'fold' ? 'glass' : cat === 'speaker' || cat === 'headset' ? 'fabric' : ['headphones', 'accessory', 'glasses', 'console', 'drone', 'robot'].includes(cat) ? 'plastic' : 'aluminium',
-    colors: ['Graphit', 'Silber'], cam: { x: 0.24, y: 0.14, style: 'square' }, notch: 'hole', portSide: 'bottom', ...(cat === 'server' ? { bays: starterBays() } : cat === 'tower' ? { bays: towerBays(), grill: 'dots' as const, grips: true } : cat === 'holo' ? { holo: defHolo() } : cat === 'monitor' ? { stand: 'foot' as const } : cat === 'tv' ? { stand: 'foot' as const, lift: 70 } : cat === 'fold' ? { angle: 150 } : {}), layout: autoLayout(cat), build: 2 + Math.max(0, t), ip: ['phone', 'watch', 'fold'].includes(cat) ? 5 : 0, osId: s.os.find(o => o.platform === C.platform && o.live)?.id ?? '' };
+    colors: ['Graphit', 'Silber'], cam: { x: 0.24, y: 0.14, style: 'square' }, notch: 'hole', portSide: 'bottom', ...(cat === 'ring' ? { finger: 17.19, w: 22.39 } : cat === 'server' ? { bays: starterBays() } : cat === 'tower' ? { bays: towerBays(), grill: 'dots' as const, grips: true } : cat === 'holo' ? { holo: defHolo() } : cat === 'monitor' ? { stand: 'foot' as const } : cat === 'tv' ? { stand: 'foot' as const, lift: 70 } : cat === 'fold' ? { angle: 150 } : {}), layout: autoLayout(cat), build: 2 + Math.max(0, t), ip: ['phone', 'watch', 'fold'].includes(cat) ? 5 : 0, osId: s.os.find(o => o.platform === C.platform && o.live)?.id ?? '' };
 }
