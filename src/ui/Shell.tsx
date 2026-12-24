@@ -14,20 +14,21 @@ import { AiButton, AiDock } from './AiDock.tsx';
 import { tempo, TempoMeter } from './Tempo.tsx';
 import { ConnectPage } from './pages/connect.tsx';
 import { ShowPage } from './pages/show.tsx';
+import { LabPage } from './pages/lab.tsx';
 import { SettingsPage, speedText } from './pages/system.tsx';
 
 type P = () => preact.JSX.Element | null;
 const NAV: [string, [string, string, P, string][]][] = [
   ['', [['dashboard', 'Übersicht', Dashboard, 'start zahlen dashboard'], ['assistant', 'KI-Assistent', Assistant, 'ki hilfe vorschläge manager automatisierung analyse']]],
   ['Store', [['store', 'Flagship-Store', StorePage, '3d laden kunden beraten'], ['storeplan', 'Store einrichten', StorePlan, 'möbel grundriss licht personal etage'], ['shop', 'Online-Store', Shop, 'kaufen wunschliste bestellungen kundenkonto']]],
-  ['Entwicklung', [['products', 'Produkte', Products, 'geräte design entwurf preis'], ['compare', 'Vergleich', Compare, 'benchmark gegenüberstellen'], ['components', 'Bauteil-Labor', Components, 'chip display kamera akku hardware'], ['software', 'Software', Software, 'betriebssystem os apps cloud dienste app store'], ['connect', 'Geräte verbinden', ConnectPage, 'verbund anruf musik weitergeben teilen handoff nachricht'], ['research', 'Forschung', Research, 'technologie patente labor']]],
+  ['Entwicklung', [['products', 'Produkte', Products, 'geräte design entwurf preis'], ['compare', 'Vergleich', Compare, 'benchmark gegenüberstellen'], ['components', 'Bauteil-Labor', Components, 'chip display kamera akku hardware'], ['software', 'Software', Software, 'betriebssystem os apps cloud dienste app store'], ['connect', 'Geräte verbinden', ConnectPage, 'verbund anruf musik weitergeben teilen handoff nachricht'], ['lab', 'Testlabor', LabPage, 'falltest wasser hitze akku biegen prüfen testen'], ['research', 'Forschung', Research, 'technologie patente labor']]],
   ['Betrieb', [['production', 'Produktion', Production, 'fabrik werk linie maschinen roboter wartung'], ['logistics', 'Lager und Versand', Logistics, 'lieferung bestand lieferkette'], ['staff', 'Personal', Staff, 'mitarbeiter bewerbung abteilungen gehalt'], ['service', 'Kundenservice', Service, 'reparatur garantie rückgabe beschwerde tickets']]],
   ['Markt', [['marketing', 'Marketing', Marketing, 'werbung kampagne werbestudio bundle social influencer'], ['keynote', 'Keynote', Keynote, 'präsentation bühne launch'], ['show', 'Film und Werbebilder', ShowPage, 'vorstellen werbung video musik plakat präsentation trailer'], ['markets', 'Märkte', Markets, 'länder international währung filialen'], ['customers', 'Kunden', Customers, 'zielgruppen bewertungen feedback'], ['competitors', 'Konkurrenz', Competitors, 'wettbewerb unternehmen']]],
   ['Unternehmen', [['finance', 'Finanzen', Finance, 'gewinn umsatz kredit steuern bilanz investoren'], ['settings', 'Einstellungen', SettingsPage, 'speichern laden konto grafik tempo backup export']]],
 ];
 const ALL = NAV.flatMap(x => x[1]);
 /** Menü ohne Ausgaben: nur Gestalten, Ausstellen und Einstellungen. */
-const FREE_NAV: [string, [string, string][]][] = [['Gestalten', [['products', 'Meine Geräte'], ['components', 'Chips und Bauteile'], ['software', 'Software'], ['connect', 'Geräte verbinden']]], ['Ausstellen', [['show', 'Vorstellen'], ['store', 'Mein Store'], ['storeplan', 'Store einrichten']]], ['', [['settings', 'Einstellungen']]]];
+const FREE_NAV: [string, [string, string][]][] = [['Gestalten', [['products', 'Meine Geräte'], ['components', 'Chips und Bauteile'], ['software', 'Software'], ['connect', 'Geräte verbinden'], ['lab', 'Testlabor']]], ['Ausstellen', [['show', 'Vorstellen'], ['store', 'Mein Store'], ['storeplan', 'Store einrichten']]], ['', [['settings', 'Einstellungen']]]];
 const FREE_IDS = new Set([...FREE_NAV.flatMap(x => x[1].map(y => y[0])), 'compare']);
 export function Shell() {
   const a = useApp(), s = a.game!, [menu, setMenu] = useState(false), [pop, setPop] = useState(''), [find, setFind] = useState(false), free = isFree(s); const cur = ALL.find(x => x[0] === a.page && (!free || FREE_IDS.has(x[0]))) ?? ALL.find(x => x[0] === (free ? 'products' : 'dashboard'))!, Cur = cur[2], unread = s.notes.filter(n => !n.read).length, bad = s.notes.some(n => !n.read && n.level === 'bad'), urgent = useMemo(() => free ? 0 : insights(s).filter(i => i.sev === 3).length, [dayOf(s), a.page]);
