@@ -89,8 +89,13 @@ export interface OsDesign { face?: WatchFace; accent: string; wall: string; icon
 /** Strich auf dem Hintergrund, Punkte von 0 bis 1 */
 export interface Ink { c: string; w: number; p: number[] }
 export interface OperatingSystem { id: string; name: string; platform: string; design: OsDesign; versions: OsVersion[]; live: string | null; crashes: number; security: number; privacy: number; /** Vorstellung der Software */ film?: Film }
-export interface AppBlock { id: string; type: string; label: string; value: string }
-export interface AppDef { id: string; name: string; icon: string; color: string; ver: number; blocks: AppBlock[]; script: string; status: 'draft' | 'dev' | 'live'; work: number; done: number; users: number; rating: number; price: number; dirty: boolean; bg?: string }
+/** Angetippte Aktion einer App. if: Wert, Vergleich, Gegenwert */
+export interface AppStep { do: string; a?: string; b?: string; if?: [string, string, string] }
+export interface AppPage { id: string; n: string; g: number }
+export interface AppLook { r?: number; gap?: number; font?: string; nav?: 'none' }
+/** w: 2 = halbe, 3 = drittel Breite, z: Größe, al: Ausrichtung, act: was beim Antippen passiert, show: nur dann sichtbar */
+export interface AppBlock { id: string; type: string; label: string; value: string; page?: string; w?: number; z?: number; al?: string; c?: string; bg?: string; act?: AppStep[]; show?: [string, string, string]; min?: number; max?: number; step?: number }
+export interface AppDef { id: string; name: string; icon: string; color: string; ver: number; blocks: AppBlock[]; script: string; status: 'draft' | 'dev' | 'live'; work: number; done: number; users: number; rating: number; price: number; dirty: boolean; bg?: string; pages?: AppPage[]; look?: AppLook; start?: AppStep[]; /** jede Sekunde */ tick?: AppStep[]; /** Eingaben auf dem Gerät behalten */ keep?: boolean }
 export interface CustomResearch { id: string; name: string; branch: string; ambition: number; budget: number; work: number; done: number; day: number }
 export interface Patent { id: string; name: string; branch: string; dim: Dim | 'cost' | 'defect'; value: number; day: number }
 export interface Person {

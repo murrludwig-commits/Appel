@@ -23,7 +23,7 @@
 | Produkte | 9 Kategorien, Modellstufen, Generationen, Sondereditionen, Namensvorschläge, Vergleich im echten Größenverhältnis |
 | Hardware | 13 Bauteilarten, eigene Bauteile, Innenaufbau, Wärme, Laufzeit, Kosten, Ausfälle |
 | Design | Maße, Radien, Materialien, Farben, Kameraform, Explosionsansicht |
-| Software | Eigene Systeme mit bedienbarer Vorschau, Versionen, Beta, Rollback, Dienste, App-Baukasten mit Skriptsprache |
+| Software | Eigene Systeme mit bedienbarer Vorschau, Versionen, Beta, Rollback, Dienste, App-Baukasten (`sim/appkit.ts`, `ui/AppRunner.tsx`, `ui/pages/appstudio.tsx`): 25 Bausteine, bis 8 Seiten, Aktionen und Bedingungen ohne Code, Ziehen am Gerät, 12 Vorlagen, Gedächtnis, dazu Skriptsprache |
 | Forschung | 51 Technologien, eigene Erfindungen mit Risiko und Patenten |
 | Unternehmen | 12 Abteilungen, einzelne Mitarbeiter, Bewerbungen, Gespräche, KI-Manager |
 | Produktion | Werke, Linien, Wartung, Prüfung, Auftragsfertiger, Lieferketten |
@@ -88,7 +88,7 @@
 - Regie (`src/app/film.ts`): Film und Vorstellung entstehen aus Geräteart und echter Ausstattung, mit Vergleichsbalken gegen das Vorgängermodell oder ein Standardteil; „Neuer Vorschlag“ liefert andere Fassungen, gespeicherte Filme bleiben erhalten
 - Software lässt sich vorstellen (`osStage`, `makeOsFilm`); Displays zeigen dabei Sperrbildschirm, Kontrollzentrum und Apps (`src/three/screenviews.ts`)
 - Software: Schriftart, Leiste oben und unten, Widget-Größen und Farben, neue Widgets, Hintergrundwirkung, Name des Assistenten, eigene Stile zum Speichern
-- 142 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
+- 153 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
 - Browsertests in Chromium: alle Seiten am Desktop, zwölf Ansichten im Handyformat, vollständiger Spielablauf mit Konto, Export und Import.
 - Der Browsertest lief mit Software-Rendering. **Bildraten auf echten Grafikkarten, Handys und Tablets sind nicht gemessen**, ebenso andere Browser.
 
