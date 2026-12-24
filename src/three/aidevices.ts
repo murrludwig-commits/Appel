@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { midCam } from '../sim/smart.ts';
 import type { GameState, Holo, ProductSpec } from '../sim/types.ts';
 import { CATS } from '../sim/catalog.ts';
 import { canMirror } from '../sim/gear.ts';
@@ -102,7 +103,7 @@ export function buildTracker({ s, sp, G, add, frame, black, det, open }: Plain):
 export function buildGear({ s, sp, add, frame, black, det, fall }: Omit<Plain, 'open'> & { fall: number }): void {
   /* Diese Geräte zeichnen ihre Extras selbst */ if (['fold', 'glasses', 'console', 'drone', 'robot', 'tv', 'cam', 'reader', 'pad', 'keys', 'mouse', 'pen', 'home'].includes(sp.cat)) return;
   const has = (g: string) => !!sp.gear?.includes(g), { w, h, d, cat } = sp, tab = cat === 'phone' || cat === 'tablet', Z = -d / 2, chrome = std('#d4d7da', 1, 0.2), bz = -fall / 2, bd = d - fall;
-  if (has('magnets') && tab) { const R = Math.min(w, h) * 0.3; add(new THREE.TorusGeometry(R, 0.5, 8, 110).scale(1, 1, 0.5), chrome, 0, -h * 0.06, Z - 0.15, [0, 0, -44], 'Magnetring').castShadow = false; }
+  if (has('magnets') && tab) { const R = Math.min(w, h) * (midCam(sp) ? 0.24 : 0.3); add(new THREE.TorusGeometry(R, 0.5, 8, 110).scale(1, 1, 0.5), chrome, 0, midCam(sp) ? -h * 0.3 : sp.cam.y > 0.6 ? h * 0.1 : -h * 0.06, Z - 0.15, [0, 0, -44], 'Magnetring').castShadow = false; }
   if (has('triggers')) for (const q of [-1, 1]) add(slab(Math.max(1.4, bd * 0.5), 17, 1.8, 0.7, 0.3, 4).rotateY(Math.PI / 2), std(s.color, 0.3, 0.35), w / 2 + 0.3, q * h * 0.36, bz, [10, 0, 0], q < 0 ? 'Schultertasten' : '');
   if (has('pen')) { const L = Math.min(h * 0.82, 168), r = Math.min(4.2, Math.max(2, d * 0.42)), x = -(w / 2 + r + 0.2), ex: [number, number, number] = [-22, 0, 0]; add(new THREE.CylinderGeometry(r, r, L, 40), std('#f3f2ee', 0, 0.32), x, 0, bz, ex, 'Eingabestift'); add(new THREE.CylinderGeometry(r, r * 0.22, r * 3.4, 40), std('#f3f2ee', 0, 0.32), x, -L / 2 - r * 1.7, bz, ex); add(new THREE.CylinderGeometry(r * 1.015, r * 1.015, 2.2, 40), chrome, x, L * 0.36, bz, ex); add(new THREE.SphereGeometry(r, 32, 14, 0, 6.2832, 0, 1.571).scale(1, 0.4, 1), chrome, x, L / 2, bz, ex); }
   if (has('leds')) { const m = glow(s.color, 2.2); if (tab) { for (const q of [-1, 1]) add(slab(1.1, h * 0.5, 0.5, 0.5, 0.15, 4), m, q * w * 0.4, -h * 0.12, Z - 0.2, [0, 0, -44], q < 0 ? 'Lichtstreifen' : '').castShadow = false; } else if (cat === 'headset') add(slab(w * 0.5, 1.6, 1, 0.7, 0.2, 4), m, 0, h * 0.3, d * 0.29, [0, 0, 50], 'Lichtstreifen').castShadow = false; else if (cat === 'accessory') add(slab(w * 0.5, 1.4, 0.8, 0.6, 0.2, 4), m, 0, -h * 0.44, d / 2 + 0.5, [0, 0, 26], 'Lichtstreifen').castShadow = false; else for (const q of [-1, 1]) add(new THREE.BoxGeometry(2, h * 0.86, 2.4), m, q * (w / 2 + 0.8), 0, d / 2 - 14, [0, 0, -d * 0.34], q < 0 ? 'Lichtstreifen' : '').castShadow = false; }

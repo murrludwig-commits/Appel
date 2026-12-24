@@ -3,6 +3,7 @@ import { healthAcc, healthLoad, isHealth, SENSE_KEYS, SENSES } from './health.ts
 import { CATS, DIM_KEYS, FEATURE, FIELDS, FREE_MAX, FREE_TECH, KINDS, KIND_KEYS, MATERIALS, PLATFORMS, SUPPLIER, TIER_NAMES, type Field } from './catalog.ts';
 import { clamp } from './rng.ts';
 import { gearOf, isLand } from './gear.ts';
+import { aiEffect, ownEffect } from './smart.ts';
 import { balanceBays, chipRole, defHolo, holoStats, rackIssues, rackOf, hasBays, starterBays, towerBays } from './rack.ts';
 
 /** Technisches Niveau „Oberklasse“ steigt jedes Jahr um 8 %. Alle Werte: 100 = Flaggschiff im Startjahr. */
@@ -260,8 +261,9 @@ export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = f
   if (temp > 47) issues.push({ level: 'warn', text: `Bis zu ${temp.toFixed(0)} °C unter Last. Der Prozessor drosselt auf ${Math.round(throttle * 100)} %.` });
   const memF = C.ram[0]! > 0 ? clamp(Math.pow(sp.ram / Math.max(1, os.ram * 6.2), 0.18), 0.55, 1.1) * Math.pow(st.memory?.x.speed ?? 1, 0.4) * Math.pow(st.storage?.x.speed ?? 1, 0.25) : 1;
   const raw = (st.chip?.score ?? R.perf * 0.6) * (0.35 + 0.65 * throttle) * memF; const f = (v: number, r: number, e: number) => 100 * Math.pow(Math.max(0.001, v / r), e);
+  /* KI-Funktionen und eigene Extras */ const npu = (st.chip?.x.npu ?? 0) * (rk ? 1000 : 1), smart = aiEffect(sp, npu), mineX = ownEffect(sp); if (smart.need > npu + 0.01) issues.push({ level: 'warn', text: `Die KI-Funktionen brauchen etwa ${Math.ceil(smart.need)} TOPS, der Chip schafft ${Math.round(npu)}. Sie laufen darum langsamer. Unter „KI“ kannst du den Chip verstärken oder in der Cloud rechnen.` });
   /* Akku */
-  const drain = Math.max(sp.cat === 'ring' ? 0.0004 : 0.004, ((st.chip?.power ?? 0) * R.duty + scr.area * (st.display?.power ?? 0) * (DISP_DUTY[sp.cat] ?? 0) + BASE_W[sp.cat] + gearOf(sp).reduce((a, [, g]) => a + (g.w ?? 0), 0) + (hs ? hs.watt * 0.7 : 0) + (st.radio && sp.cat === 'phone' ? st.radio.power : 0) + (st.mic?.power ?? 0) * (sp.cat === 'headphones' ? 1.6 : 0.3) + (st.speaker && (sp.cat === 'speaker' || sp.cat === 'headphones') ? st.speaker.x.watt! * (sp.cat === 'speaker' ? 0.09 : 0.002) : 0)) * (1 + os.drain / 100) * (isHealth(sp.cat) ? 1 + (st.sensors?.x.load ?? 0) : 1));
+  const drain = Math.max(sp.cat === 'ring' ? 0.0004 : 0.004, ((st.chip?.power ?? 0) * R.duty + scr.area * (st.display?.power ?? 0) * (DISP_DUTY[sp.cat] ?? 0) + BASE_W[sp.cat] + gearOf(sp).reduce((a, [, g]) => a + (g.w ?? 0), 0) + smart.watt + mineX.watt + (hs ? hs.watt * 0.7 : 0) + (st.radio && sp.cat === 'phone' ? st.radio.power : 0) + (st.mic?.power ?? 0) * (sp.cat === 'headphones' ? 1.6 : 0.3) + (st.speaker && (sp.cat === 'speaker' || sp.cat === 'headphones') ? st.speaker.x.watt! * (sp.cat === 'speaker' ? 0.09 : 0.002) : 0)) * (1 + os.drain / 100) * (isHealth(sp.cat) ? 1 + (st.sensors?.x.load ?? 0) : 1));
   const life = sp.wh > 0 ? sp.wh * (0.94) / drain : 0; const chg = st.battery ? 1 + (Math.sqrt(st.battery.x.charge! / 30) - 1) * 0.12 + st.battery.x.wireless! * (metal ? 0.0025 : 0.005) + (st.battery.x.cycles! - 800) / 14000 : 1;
   const z = Object.fromEntries(DIM_KEYS.map(d => [d, 0])) as Scores;
   z.perf = f(raw, R.perf, 0.65); z.ai = 0.55 * f((st.chip?.x.npu ?? 0) + 0.5, rk ? 12000 : 45, 0.42) + 0.45 * (rk ? f(rk.ram + 1, 1500, 0.4) : Math.min(190, os.ai * 1.35)); if (hs) z.display = hs.q;
@@ -276,6 +278,7 @@ export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = f
   z.connect = (st.radio ? st.radio.score * sig : 45) + (st.ports?.score ?? 0) * 0.6 + (rk ? Math.log2(1 + rk.net / 25) * 6 : 0);
   if (st.sensors && isHealth(sp.cat)) z.connect += st.sensors.score * 0.6;
   for (const [, g] of gearOf(sp)) for (const [d, v] of Object.entries(g.up) as [Dim, number][]) z[d] *= 1 + v / 100;
+  for (const up of [smart.up, mineX.up]) for (const [d, v] of Object.entries(up) as [Dim, number][]) z[d] *= 1 + v / 100;
   for (const d of DIM_KEYS) z[d] = Math.max(1, z[d] * (1 + patent(d) / 100));
   let wsum = 0, lg = 0; for (const d of DIM_KEYS) { const w = (d === 'camera' && !st.camera) || (d === 'audio' && !st.speaker) ? 0 : C.weights[d] ?? 0; if (w) { wsum += w; lg += w * Math.log(z[d]); } } const overall = Math.exp(lg / wsum);
 

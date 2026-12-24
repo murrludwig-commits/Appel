@@ -88,7 +88,8 @@
 - Regie (`src/app/film.ts`): Film und Vorstellung entstehen aus Geräteart und echter Ausstattung, mit Vergleichsbalken gegen das Vorgängermodell oder ein Standardteil; „Neuer Vorschlag“ liefert andere Fassungen, gespeicherte Filme bleiben erhalten
 - Software lässt sich vorstellen (`osStage`, `makeOsFilm`); Displays zeigen dabei Sperrbildschirm, Kontrollzentrum und Apps (`src/three/screenviews.ts`)
 - Software: Schriftart, Leiste oben und unten, Widget-Größen und Farben, neue Widgets, Hintergrundwirkung, Name des Assistenten, eigene Stile zum Speichern
-- 153 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
+- Geräte: Kamera, einzelne Linsen, Frontkamera und eigene Extras lassen sich am Modell ziehen (`Grab` in `src/three/extras.ts`), Kamera auch genau in der Mitte; 26 KI-Funktionen mit Bedarf an Rechenleistung und 14 Arten eigener Extras (`src/sim/smart.ts`, `src/ui/pages/smarttabs.tsx`)
+- 160 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
 - Browsertests in Chromium: alle Seiten am Desktop, zwölf Ansichten im Handyformat, vollständiger Spielablauf mit Konto, Export und Import.
 - Der Browsertest lief mit Software-Rendering. **Bildraten auf echten Grafikkarten, Handys und Tablets sind nicht gemessen**, ebenso andere Browser.
 
