@@ -74,7 +74,8 @@
 - Testlabor (`src/sim/lab.ts`, `src/three/lab3d.ts`): Fall-, Wasser-, Hitze-, Akku- und Biegetest in 3D, mit Prüfbericht und Vorschlägen, die das Problem direkt am Gerät beheben
 - Chips: Schichten stapeln, bis 8 Chips verbinden (3D mit Brücken), Wärmebild, fließende Daten, Wettrennen und Wertevergleich (`src/ui/ChipCompare.tsx`)
 - Neue Geräte (`src/three/homedevices.ts`): Kamera, E-Reader, Gamecontroller, Tastatur, Maus, Eingabestift, Smart-Home (Lampe, Thermostat, Türklingel, Steckdose), dazu Dreifach-Falter und rollbares Handy. Bauformen mit eigenen Maßen über `formSet`
-- 107 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
+- Drei Entwürfe zur Auswahl (`src/app/propose.ts`): von Claude oder mit dem Fachwissen des Studios, in einer Kopie gebaut, erst die Auswahl ändert das Studio
+- 111 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
 - Browsertests in Chromium: alle Seiten am Desktop, zwölf Ansichten im Handyformat, vollständiger Spielablauf mit Konto, Export und Import.
 - Der Browsertest lief mit Software-Rendering. **Bildraten auf echten Grafikkarten, Handys und Tablets sind nicht gemessen**, ebenso andere Browser.
 
