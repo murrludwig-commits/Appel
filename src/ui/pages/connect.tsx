@@ -13,7 +13,7 @@ import { act, Btn, Empty, Page, Panel, Text } from '../kit.tsx';
 
 /* Verbund: alle eigenen Geräte arbeiten zusammen. Was ein Gerät kann, hängt an seinen echten Bauteilen. */
 const screenOf = (p: Product) => !!CATS[p.spec.cat].diag, talks = (p: Product) => !!p.spec.parts.speaker && !!p.spec.parts.mic, plays = (p: Product) => !!p.spec.parts.speaker, shows = (p: Product) => screenOf(p) || ['ring', 'glasses'].includes(p.spec.cat);
-const shapeOf = (p: Product): 'tablet' | 'laptop' | undefined => p.spec.cat === 'fold' || p.spec.cat === 'tablet' ? 'tablet' : isLand(p.spec.cat) ? 'laptop' : undefined;
+const shapeOf = (p: Product): 'tablet' | 'laptop' | undefined => p.spec.cat === 'fold' && p.spec.form !== 'flip' || p.spec.cat === 'tablet' ? 'tablet' : isLand(p.spec.cat) ? 'laptop' : undefined;
 const toneOf = (p: Product): 'small' | 'mid' | 'full' => ['phone', 'watch', 'fold', 'glasses'].includes(p.spec.cat) ? 'small' : ['speaker', 'tv', 'headphones', 'headset'].includes(p.spec.cat) ? 'full' : 'mid';
 const clock = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
 interface Call { on: string; since: number }

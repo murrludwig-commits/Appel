@@ -8,7 +8,7 @@ import { CLOCKS, STYLES, SYSAPPS, WALLS } from '../three/screen.ts';
 import { COMPS, FACES } from '../three/faces.ts';
 import { blueprint, CONCEPTS, detect, facts, settle, stated, stronger } from './concepts.ts';
 import { balanceBays, BAYS, BAY_KEYS, caseFor, defHolo, hasBays, HOLO_LIMIT, HOLO_WHAT } from '../sim/rack.ts';
-import { canMirror, canWrap, FORMS, GEAR, isLand } from '../sim/gear.ts';
+import { canMirror, canWrap, formSet, FORMS, GEAR, isLand } from '../sim/gear.ts';
 import { parse } from './script.ts';
 
 /* ---------- Verbindung zu Claude ---------- */
@@ -51,7 +51,7 @@ export function safeSpec(s: GameState, sp: ProductSpec, raw: unknown): Partial<P
   if (Array.isArray(r.gear)) o.gear = r.gear.map(g => str(g)).filter(g => GEAR[sp.cat][g]); if (r.wrap === 'waterfall' && canWrap(sp.cat)) o.wrap = 'waterfall'; else if (r.wrap === null || r.wrap === false || r.wrap === 'none') o.wrap = undefined; const fl = num(r.fall, 0.15, 0.85); if (fl !== undefined) o.fall = fl;
   if (r.more) { const q = obj(r.more), m: NonNullable<ProductSpec['more']> = { ...sp.more }; for (const k of Object.keys(MORE) as (keyof typeof m)[]) { const n = num(q[k], 1, 50); if (n !== undefined) m[k] = Math.round(n) - 1; } o.more = m; }
   if (sp.cat === 'tower') { const g = one(r.grill, ['dots', 'slats', 'glass']) as ProductSpec['grill']; if (g) o.grill = g; for (const k of ['grips', 'wheels'] as const) if (typeof r[k] === 'boolean') o[k] = r[k]; }
-  if (sp.cat === 'fold') { const a = num(r.angle, 0, 180); if (a !== undefined) o.angle = a; } const form = one(r.form, (FORMS[sp.cat] ?? []).map(f => f[0])); if (form) o.form = form;
+  if (sp.cat === 'fold') { const a = num(r.angle, 0, 180); if (a !== undefined) o.angle = a; } const form = one(r.form, (FORMS[sp.cat] ?? []).map(f => f[0])); if (form) { if (form !== sp.form && sp.cat === 'fold') for (const [q, v] of Object.entries(formSet('fold', form))) (o as Record<string, unknown>)[q] ??= v; o.form = form; }
   if (sp.cat === 'monitor' || sp.cat === 'tv') { const v = one(r.stand, sp.cat === 'tv' ? ['foot', 'wall'] : ['foot', 'arm', 'wall']) as ProductSpec['stand']; if (v) o.stand = v; const f = num(r.lift, 40, 400); if (f !== undefined) o.lift = f; }
   const size = num(r.ringgroesse, 44, 72); if (sp.cat === 'ring' && size !== undefined) o.finger = ringInner(size); const gr = num(r.gramm, 0.5, 1e6); if (gr !== undefined) o.heft = Math.max(HEFT[0], Math.min(HEFT[1], +(gr / gramsOf(s, { ...sp, ...o }).base).toFixed(4)));
   if (r.tint) { const q = obj(r.tint); o.tint = { ...sp.tint, ...clean({ frame: hex(q.frame), back: hex(q.back), cam: hex(q.cam), btn: hex(q.btn) }) }; } if (r.skin === null) o.skin = undefined; else if (r.skin) { const q = obj(r.skin), pat = one(q.pat, PAT_IDS); if (pat) o.skin = { pat, size: num(q.size, 0.8, 30) ?? PATTERNS.find(x => x[0] === pat)![2], depth: num(q.depth, 0.05, 2) ?? 0.5, on: q.on === 'all' ? 'all' : 'back' }; } if (r.fade === null) o.fade = undefined; else if (r.fade) { const q = obj(r.fade), c = list(q.c).map(hex).filter((x): x is string => !!x); if (c.length) o.fade = { c: [c[0]!, c[1] ?? c[0]!, c[2] ?? c.at(-1)!], dir: one(q.dir, FADES.map(x => x[0])) ?? 'down', on: q.on === 'all' ? 'all' : 'back' }; } const says = str(r.gravur, 40); if (says) o.marks = [...(sp.marks ?? []).filter(m => m.id !== 'ki'), { id: 'ki', k: 'text' as const, t: says, f: 'bold', x: 0, y: -0.18, s: Math.min(0.09, 0.62 / Math.max(4, says.length)), r: 0, b: 1 as const, m: (one(r.gravurart, ['cut', 'metal', 'print', 'glow']) ?? 'cut') as 'cut', c: '#ffffff' }].slice(-12);
@@ -117,7 +117,7 @@ set.tint {frame,back,cam,btn} eigene Farben #rrggbb für Rahmen, Rückseite, Kam
 set.gramm Gewicht in Gramm. Nur ring: set.ringgroesse 44-72 (Innenumfang in mm, üblich 50-64), h Breite des Bandes, d Dicke. Alle Maße bleiben in realistischen Grenzen.
 set.gear [Kennungen] ist die vollständige Liste der Extras: ${Object.entries(GEAR).map(([c, l]) => `${c}: ${Object.entries(l).map(([k, g]) => `${k}=${g.name}`).join(', ')}`).join('; ')}
 set.form Bauform: ${Object.entries(FORMS).map(([c, l]) => `${c} ${l!.map(([k, n]) => `${k}=${n}`).join('|')}`).join('; ')}
-Nur fold: set.angle Öffnungswinkel 0-180, 180 ist ganz offen; w ist die aufgeklappte Breite, d die aufgeklappte Dicke
+Nur fold: set.angle 0-180, 180 ist offen; w und d gelten offen
 phone, tablet, desktop, monitor, tv: set.wrap "waterfall" (Display läuft randlos über alle Kanten) oder "none", set.fall 0.15-0.85
 Nur tower: set.grill dots|slats|glass (Front gelocht, Lamellen, Glas), set.grips true|false (Griffe), set.wheels true|false (Rollen)
 Nur monitor und tv: set.stand foot|arm|wall, set.lift 40-400

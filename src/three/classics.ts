@@ -1,3 +1,4 @@
+import { buildBand } from './wear.ts';
 import * as THREE from 'three';
 import { getPart, screenSize } from '../sim/engineering.ts';
 import { fineOf, holes, ribbon, slab, turned } from './geo.ts';
@@ -19,12 +20,13 @@ function screw(k: NewKit, x: number, y: number, z: number, r: number, dir: numbe
 
 /* ---------- Uhr: Armband und Sensorboden ---------- */
 export function watchBand(k: NewKit, strap: THREE.Material): void {
+  const own = k.sp.wear?.band;
   const { sp, add, frame, det, back } = k, { w, h, d } = sp, A = h / 2 + 9.5, C = 25, zc = -d * 0.3 - 25, W = (t: number) => w * (0.76 - 0.22 * Math.min(1, t * 1.25)), half = (s: number) => v3([[0, s * (h / 2 - 1.5), -d * 0.06], [0, s * (h / 2 + 4.2), -d * 0.16 - 1], ...[34, 14, -8, -30, -52, -73, -93].map(a => [0, s * A * Math.cos(a * Math.PI / 180), zc + C * Math.sin(a * Math.PI / 180)] as V3)]);
-  for (const s of [1, -1]) { const p = half(s); if (s < 0) for (const q of p) q.z -= 0; const c = new THREE.CatmullRomCurve3(p), pts = c.getSpacedPoints(40); add(ribbon(pts, X, W, 2.9, 110), strap, 0, 0, 0, [0, s * 16, 0], 'Armband');
+  if (own) buildBand(k, own, half, W, zc); else for (const s of [1, -1]) { const p = half(s); if (s < 0) for (const q of p) q.z -= 0; const c = new THREE.CatmullRomCurve3(p), pts = c.getSpacedPoints(40); add(ribbon(pts, X, W, 2.9, 110), strap, 0, 0, 0, [0, s * 16, 0], 'Armband');
     /* Verstellung: Löcher auf dem Unterteil, Zierrille auf dem Oberteil */
     const hole = std('#0a0a0b', 0, 0.9); for (let i = 0; i < 7; i++) { const t = 0.5 + i * 0.055, q = c.getPointAt(t), T = c.getTangentAt(t), n = new THREE.Vector3().crossVectors(X, T).normalize(); if (n.dot(new THREE.Vector3(0, q.y, q.z - zc)) < 0) n.negate(); if (s < 0) { const m = add(new THREE.CapsuleGeometry(0.95, 1.1, 6, 14).rotateX(0).scale(1, 1, 0.3), hole, q.x, q.y + n.y * 1.36, q.z + n.z * 1.36, [0, -16, 0], ''); m.quaternion.setFromUnitVectors(Z, n); m.castShadow = false; } } }
   if (getPart(k.s, sp.parts.sensors)?.params.ecg) for (const q of [-1, 1]) add(new THREE.TorusGeometry(Math.min(w, h) * 0.43, 0.7, 8, 48, 1.9).rotateZ(q > 0 ? -0.95 : Math.PI - 0.95).rotateY(Math.PI).scale(1, 1, 0.4), std('#d9dcdf', 1, 0.16), 0, 0, -d * 0.36 - 0.1, [0, 0, -14], q > 0 ? 'EKG-Kontakte' : '').castShadow = false;
-  const y = 0, z = zc - C - 1.7; add(slab(w * 0.6, 10.5, 2.6, 3.4, 1, 6), frame, 0, y, z, [0, 0, -18], 'Schließe'); add(slab(w * 0.44, 6, 0.6, 2.4, 0.2, 5), back, 0, y, z - 1.4, [0, 0, -18]).castShadow = false;
+  const y = 0, z = zc - C - 1.7; if (!own) add(slab(w * 0.6, 10.5, 2.6, 3.4, 1, 6), frame, 0, y, z, [0, 0, -18], 'Schließe'); if (!own) add(slab(w * 0.44, 6, 0.6, 2.4, 0.2, 5), back, 0, y, z - 1.4, [0, 0, -18]).castShadow = false;
   /* Sensorboden: gewölbtes Glas, Metallring, Leuchtdioden und Lichtfühler */ const R = Math.min(w, h) * 0.37, Zb = -d * 0.36, e: V3 = [0, 0, -14], flip = (g: THREE.BufferGeometry) => g.rotateY(Math.PI); add(flip(turned([[R * 1.12, 0], [R * 1.12, 0.7], [R * 1.04, 1.15], [R * 0.97, 1.05], [R * 0.95, 0]], 72)), std('#aeb2b7', 1, 0.24), 0, 0, Zb + 0.2, e, 'Sensorring'); add(new THREE.SphereGeometry(R * 1.6, 56, 16, 0, 6.2832, 0, 0.64).translate(0, -R * 1.6 * Math.cos(0.64), 0).rotateX(-Math.PI / 2).scale(1, 1, 0.5), new THREE.MeshPhysicalMaterial({ color: '#0a0a0d', roughness: 0.05, clearcoat: 1, metalness: 0.2 }), 0, 0, Zb - 0.6, e, 'Sensorglas').castShadow = false;
   const zs = Zb - 0.6 - R * 0.165; const hp = getPart(k.s, sp.parts.sensors)?.params, lamps = Math.max(2, Math.min(24, Number(hp?.leds) || 4)), hues = ['#2fd06a', ...(hp?.pulse || hp?.bp ? ['#ff4a3a'] : []), ...(hp?.glucose || hp?.hydra ? ['#ff9a3a'] : [])], spots = lamps * 2, two = spots > 16; for (let i = 0; i < spots; i++) { const outer = two && i % 4 > 1, a = i / spots * Math.PI * 2, q = R * (two ? outer ? 0.7 : 0.42 : 0.52); add(flip(new THREE.CircleGeometry(R * (two ? 0.075 : 0.115), 20)), i % 2 ? std('#23262b', 0.7, 0.25) : glow(hues[(i / 2) % hues.length]!, 1.1), Math.cos(a) * q, Math.sin(a) * q, zs + 0.7, e).castShadow = false; } add(flip(new THREE.CircleGeometry(R * 0.2, 36)), std('#2b2e34', 0.8, 0.22), 0, 0, zs - 0.75, e).castShadow = false; void det;
 }

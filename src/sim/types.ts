@@ -24,7 +24,11 @@ export interface ChipBlock { t: string; x: number; y: number; w: number; h: numb
 export interface ChipPlan { w: number; h: number; blocks: ChipBlock[]; wires: number[][]; /** Zusätzliche Siliziumschichten auf dem Chip, von unten nach oben */ layers?: LayerType[]; /** So viele gleiche Chips sind im Gehäuse verbunden */ dies?: number }
 export type LayerType = 'c' | 'n' | 'g' | 'm';
 export interface XY { x: number; y: number }
+/** Ein Zubehörteil: Bauart, Material, Farbe, Prägung und Extra */
+export interface WearItem { kind: string; mat: string; color: string; text?: string; plus?: boolean }
+export interface Wear { case?: WearItem; band?: WearItem; stand?: WearItem; bag?: WearItem }
 export interface ProductSpec {
+  /** Eigenes Zubehör zum Gerät */ wear?: Wear;
   cat: Cat; tier: string; parts: Partial<Record<Kind, string>>;
   diag: number; ratio: number; wh: number; ram: number; stor: number; storOptions: number[];
   w: number; h: number; d: number; corner: number; edge: number; /** Innendurchmesser eines Rings in mm */ finger?: number; /** Gewicht gegenüber der normalen Bauweise, 1 ist normal */ heft?: number;

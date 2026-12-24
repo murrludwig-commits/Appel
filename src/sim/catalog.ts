@@ -195,7 +195,7 @@ export const CATS: Record<Cat, CatDef> = {
     weights: { perf: 0, ai: 0, display: 0, camera: 0, battery: 30, audio: 0, design: 32, software: 10, build: 14, connect: 14 }, units: 14, growth: 0.35, season: 0.5, assembly: 7, minutes: 0.8, work: 170, platform: 'none',
     def: { diag: 0, wh: 0.09, ram: 0, stor: 0, w: 22, h: 8, d: 2.6, corner: 4, edge: 0.8, tiers: { battery: 1, sensors: 1, radio: 0 } } },
   fold: { name: 'Falt-Handy', plural: 'Falt-Handys', req: ['chip', 'display', 'battery', 'memory', 'storage', 'speaker', 'mic', 'radio', 'ports', 'controls'], opt: ['camera', 'cooling', 'sensors'],
-    diag: [6, 13], ratio: 1.1, wh: [8, 34], ram: [6, 8, 12, 16, 24], stor: [128, 256, 512, 1024, 2048], w: [110, 280], h: [110, 200], d: [3.8, 9],
+    diag: [6, 13], ratio: 1.1, wh: [8, 34], ram: [6, 8, 12, 16, 24], stor: [128, 256, 512, 1024, 2048], w: [66, 280], h: [104, 200], d: [3.8, 9],
     ref: { perf: 105, life: 14, price: 1500, ppi: 370, watt: 6, duty: 0.026, vol: 0.6, cool: 9, weight: 240 },
     weights: { perf: 13, ai: 8, display: 22, camera: 13, battery: 14, audio: 3, design: 12, software: 9, build: 4, connect: 2 }, units: 28, growth: 0.22, season: 0.35, assembly: 34, minutes: 2.4, work: 420, platform: 'mobile',
     def: { diag: 8, wh: 17, ram: 12, stor: 256, w: 143, h: 156, d: 5.2, corner: 11, edge: 0.4, tiers: { chip: 2, display: 1, camera: 1, battery: 1, memory: 1, storage: 1, speaker: 1, mic: 1, radio: 1, ports: 0, controls: 1, sensors: 1 } } },
