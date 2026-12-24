@@ -58,6 +58,8 @@
 
 - 3D-Modelle überarbeitet (`src/three/classics.ts`): Uhrarmband, Kopfhörer, VR-Brille, Lautsprecher, Ladegerät, Laptopdetails, Rückseiten von Bildschirm, Server und Profi-Computer
 - Feines Standbild (`src/three/still.ts`): Im Stillstand werden 40 bis 100 Teilbilder mit wanderndem Licht gemischt (weiche Schatten, glatte Kanten). In niedriger Qualität und während der Bewegung aus
+- Store-Ausbau (`src/three/interior.ts`): Wandfelder mit Lichtfugen, Lichtdecke, Eingangsportal, Leuchtbilder der eigenen Geräte, neue Möbel. Lamellen sind außer auf Ultra eine vorgezeichnete Fläche
+- Tempo (`src/three/merge.ts`): Teile mit gleichen Materialwerten werden zusammengefasst; geschlossene Geräte zeigt die Ansicht als vereinfachten Zwilling
 - 78 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
 - Browsertests in Chromium: alle Seiten am Desktop, zwölf Ansichten im Handyformat, vollständiger Spielablauf mit Konto, Export und Import.
 - Der Browsertest lief mit Software-Rendering. **Bildraten auf echten Grafikkarten, Handys und Tablets sind nicht gemessen**, ebenso andere Browser.
