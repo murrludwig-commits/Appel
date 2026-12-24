@@ -20,3 +20,14 @@ describe('Store', () => {
     expect(big.userData.minor).toBeUndefined(); expect(small.userData.minor).toBe(true); expect(small.visible).toBe(true);
   });
 });
+describe('Falten in 3D', () => {
+  it('zugeklappt liegen alle Teile flach aufeinander, offen in einer Ebene', async () => {
+    const T = await import('three'), { buildFold, buildFlip } = await import('../src/three/newdevices.ts'), { buildTri } = await import('../src/three/homedevices.ts');
+    for (const [build, layers] of [[buildFold, 2], [buildFlip, 2], [buildTri, 3]] as const) for (const angle of [0, 180]) {
+      const G = new T.Group(), m = new T.MeshPhysicalMaterial(), d = 5, sp = { cat: 'fold', w: 150, h: 160, d, corner: 12, angle, notch: 'none', parts: {}, gear: [], colors: [], cam: { x: 0.2, y: 0.1 } };
+      const add = (g: import('three').BufferGeometry, q: import('three').Material, x = 0, y = 0, z = 0, _e: unknown = 0, _l = '', to: import('three').Object3D = G) => { const k = new T.Mesh(g, q); k.position.set(x, y, z); to.add(k); return k; };
+      build({ s: { parts: [] }, sp, G, add, frame: m, back: m, black: m, det: 4, bev: 1.5, screenMat: () => m, camera() {}, emblem() {}, internals() {} } as never); G.updateMatrixWorld(true);
+      const b = new T.Box3().setFromObject(G, true).getSize(new T.Vector3()); expect(b.z).toBeLessThan(angle ? d + 2 : layers * d + 3); expect(b.z).toBeGreaterThan(angle ? d - 1 : layers * d - 1);
+    }
+  });
+});
