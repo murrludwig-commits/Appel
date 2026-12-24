@@ -60,7 +60,10 @@
 - Feines Standbild (`src/three/still.ts`): Im Stillstand werden 40 bis 100 Teilbilder mit wanderndem Licht gemischt (weiche Schatten, glatte Kanten). In niedriger Qualität und während der Bewegung aus
 - Store-Ausbau (`src/three/interior.ts`): Wandfelder mit Lichtfugen, Lichtdecke, Eingangsportal, Leuchtbilder der eigenen Geräte, neue Möbel. Lamellen sind außer auf Ultra eine vorgezeichnete Fläche
 - Tempo (`src/three/merge.ts`): Teile mit gleichen Materialwerten werden zusammengefasst; geschlossene Geräte zeigt die Ansicht als vereinfachten Zwilling
-- 78 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
+- Abteilungen (`src/sim/areas.ts`): 10 Bereiche mit Modellen als Startpunkt. Neu: Mini- und Studio-Computer (`src/three/compact.ts`), vier Laptops, Sport-Uhr
+- Gesundheit (`src/sim/health.ts`): 9 Sensoren, Messlichter, Messhäufigkeit und Qualität, nur für Uhr und Ring
+- Chip-Studio: Startauswahl mit Bildern, eigene Chips als Leiste, Reiter Kerne, Block, Technik, 3D, automatisches Ergänzen und Verbinden
+- 85 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
 - Browsertests in Chromium: alle Seiten am Desktop, zwölf Ansichten im Handyformat, vollständiger Spielablauf mit Konto, Export und Import.
 - Der Browsertest lief mit Software-Rendering. **Bildraten auf echten Grafikkarten, Handys und Tablets sind nicht gemessen**, ebenso andere Browser.
 

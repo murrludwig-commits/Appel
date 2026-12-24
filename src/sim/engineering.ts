@@ -1,4 +1,5 @@
 import type { Cat, ComponentDesign, Dim, GameState, Kind, Param, Params, Product, ProductSpec, Scores, XY } from './types.ts';
+import { healthAcc, healthLoad, isHealth, SENSE_KEYS, SENSES } from './health.ts';
 import { CATS, DIM_KEYS, FEATURE, FIELDS, FREE_MAX, FREE_TECH, KINDS, KIND_KEYS, MATERIALS, PLATFORMS, SUPPLIER, TIER_NAMES, type Field } from './catalog.ts';
 import { clamp } from './rng.ts';
 import { gearOf, isLand } from './gear.ts';
@@ -16,7 +17,7 @@ export function checkParams(s: GameState, kind: Kind, p: Params): string[] {
   const out: string[] = [];
   for (const f of FIELDS[kind]) {
     const v = p[f.key];
-    if (f.type === 'range') { const n = Number(v), m = fieldMax(f, s.tech); if (!(n >= (f.min ?? 0) && n <= m + 1e-9)) out.push(`${f.label}: erlaubt sind ${f.min} bis ${m}${f.unit ? ' ' + f.unit : ''}.`); }
+    if (f.type === 'range') { /* Ältere Teile kennen neue Einstellungen noch nicht */ if (v === undefined) continue; const n = Number(v), m = fieldMax(f, s.tech); if (!(n >= (f.min ?? 0) && n <= m + 1e-9)) out.push(`${f.label}: erlaubt sind ${f.min} bis ${m}${f.unit ? ' ' + f.unit : ''}.`); }
     else if (f.type === 'select') { const o = f.opts!.find(o => o.v === String(v)); if (!o) out.push(`${f.label}: ungültige Auswahl.`); else if (!has(s, o.tech)) out.push(`${f.label}: ${o.label} ist noch nicht erforscht.`); }
     else if (v && !has(s, f.tech)) out.push(`${f.label} ist noch nicht erforscht.`);
   }
@@ -92,7 +93,7 @@ export function evalComponent(kind: Kind, p: Params, supplier = false): CompStat
     case 'speaker': x.watt = N(p.watt); x.drivers = N(p.drivers); score = 60 * Math.pow(N(p.drivers) / 2, 0.18) * (1 + 0.14 * (N(p.tuning) - 2)) * (p.spatial ? 1.12 : 1); cost = 1 + N(p.drivers) * 1.1 + N(p.watt) * 0.22 + N(p.tuning) * 1.3 + (p.spatial ? 3 : 0); complexity = 0.5 + N(p.drivers) * 0.08 + N(p.tuning) * 0.1; break;
     case 'mic': x.anc = N(p.anc); score = 45 + N(p.count) * 5 + N(p.anc) * 8; cost = 0.6 + N(p.count) * 0.7 + N(p.anc) * 1.8; power = N(p.anc) * 0.012; complexity = 0.5 + N(p.anc) * 0.15; break;
     case 'radio': score = idx({ none: 34, '4g': 44, '5g': 58, '5ga': 72, '6g': 100 }, p.cell) + idx({ 0: 0, 6: 14, 7: 20, 8: 28 }, p.wifi) + (p.uwb ? 6 : 0) + (p.sat ? 9 : 0); x.cell = p.cell === 'none' ? 0 : 1; cost = idx({ none: 1, '4g': 7, '5g': 15, '5ga': 22, '6g': 40 }, p.cell) + idx({ 0: 0, 6: 3, 7: 5, 8: 8 }, p.wifi) + (p.uwb ? 2.5 : 0) + (p.sat ? 6 : 0); power = idx({ none: 0.02, '4g': 0.07, '5g': 0.11, '5ga': 0.1, '6g': 0.13 }, p.cell); complexity = 0.5 + score / 100; break;
-    case 'sensors': { const c: Record<string, number> = { finger: 2, face: 7, lidar: 6, pulse: 1.5, ecg: 3, glucose: 14, eye: 8 }; const v: Record<string, number> = { finger: 4, face: 7, lidar: 4, pulse: 6, ecg: 8, glucose: 22, eye: 9 }; cost = 0.5; for (const k in c) if (p[k]) { cost += c[k]!; score += v[k]!; } x.health = (p.pulse ? 1 : 0) + (p.ecg ? 1 : 0) + (p.glucose ? 3 : 0); complexity = 0.4 + cost / 16; break; }
+    case 'sensors': { const c: Record<string, number> = { finger: 2, face: 7, lidar: 6, eye: 8 }; const v: Record<string, number> = { finger: 4, face: 7, lidar: 4, eye: 9 }; for (const k of SENSE_KEYS) { c[k] = SENSES[k]!.cost; v[k] = SENSES[k]!.score; } cost = 0.5; for (const k in c) if (p[k]) { cost += c[k]!; score += v[k]!; } x.health = Math.min(7, SENSE_KEYS.reduce((a, k) => a + (p[k] ? SENSES[k]!.score / 8 : 0), 0)); x.load = healthLoad(p); if (x.health) { score += (healthAcc(p) - 84) * 0.8; cost += (N(p.leds) || 4) * 0.12 + (N(p.acc) || 2) * 0.6; } complexity = 0.4 + cost / 16; break; }
     case 'ports': x.port = p.usb === 'none' ? 0 : 1; score = idx({ none: 0, 2: 6, 3: 13, 4: 20, tb: 27 }, p.usb) + Math.min(N(p.count), 6) * 2 + (p.jack ? 3 : 0) + (p.mag ? 4 : 0); cost = idx({ none: 0, 2: 0.5, 3: 1, 4: 2.2, tb: 4 }, p.usb) * Math.max(1, N(p.count) * 0.7) + (p.jack ? 0.6 : 0) + (p.mag ? 2 : 0) + 0.3; x.count = N(p.count); complexity = 0.5 + cost / 14; break;
     case 'controls': score = 8 + N(p.haptic) * 6 + (p.crown ? 6 : 0) + (p.action ? 5 : 0) + Math.min(4, N(p.buttons)) * 1.5; cost = 0.5 + N(p.buttons) * 0.35 + N(p.haptic) * 1.1 + (p.crown ? 2 : 0) + (p.action ? 0.8 : 0); complexity = 0.5 + cost / 12; break;
   }
@@ -147,8 +148,8 @@ export interface Evaluation {
   defect: number; complexity: number; work: number; issues: Issue[]; bench: { single: number; multi: number; gpu: number; ai: number; sustained: number }; volume: { used: number; avail: number }; res: string; body: number; repair: number; lifeYears: number; os: ReturnType<typeof osInfo>;
 }
 const DISP_DUTY: Partial<Record<Cat, number>> = { phone: 0.5, tablet: 0.6, laptop: 0.6, desktop: 1, monitor: 1, watch: 0.08, headset: 1, fold: 0.5, console: 1, tv: 1 };
-const BASE_W: Record<Cat, number> = { phone: 0.12, tablet: 0.25, laptop: 0.9, desktop: 6, watch: 0.012, headset: 0.6, headphones: 0.035, speaker: 0.15, accessory: 0.02, server: 0, holo: 2, monitor: 5, tower: 0, tracker: 0.4, ring: 0.0006, fold: 0.15, glasses: 0.02, console: 0.6, tv: 14, drone: 62, robot: 38 };
-const AUDIO_W: Record<Cat, number> = { phone: 3, tablet: 8, laptop: 10, desktop: 20, watch: 0.7, headset: 5, headphones: 4, speaker: 24, accessory: 1, server: 1, holo: 12, monitor: 24, tower: 4, tracker: 1, ring: 1, fold: 4, glasses: 0.6, console: 6, tv: 40, drone: 1, robot: 14 };
+const BASE_W: Record<Cat, number> = { phone: 0.12, tablet: 0.25, laptop: 0.9, desktop: 6, mini: 1.5, studio: 6, watch: 0.012, headset: 0.6, headphones: 0.035, speaker: 0.15, accessory: 0.02, server: 0, holo: 2, monitor: 5, tower: 0, tracker: 0.4, ring: 0.0006, fold: 0.15, glasses: 0.02, console: 0.6, tv: 14, drone: 62, robot: 38 };
+const AUDIO_W: Record<Cat, number> = { phone: 3, tablet: 8, laptop: 10, desktop: 20, mini: 3, studio: 6, watch: 0.7, headset: 5, headphones: 4, speaker: 24, accessory: 1, server: 1, holo: 12, monitor: 24, tower: 4, tracker: 1, ring: 1, fold: 4, glasses: 0.6, console: 6, tv: 40, drone: 1, robot: 14 };
 const AUDIO_VOL: Partial<Record<Cat, number>> = { speaker: 14, desktop: 5, monitor: 5, holo: 3, laptop: 1.5, tv: 9 };
 const DISP_SCALE: Partial<Record<Cat, number>> = { headset: 5.5, watch: 1.4 };
 
@@ -248,7 +249,7 @@ export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = f
   const memF = C.ram[0]! > 0 ? clamp(Math.pow(sp.ram / Math.max(1, os.ram * 6.2), 0.18), 0.55, 1.1) * Math.pow(st.memory?.x.speed ?? 1, 0.4) * Math.pow(st.storage?.x.speed ?? 1, 0.25) : 1;
   const raw = (st.chip?.score ?? R.perf * 0.6) * (0.35 + 0.65 * throttle) * memF; const f = (v: number, r: number, e: number) => 100 * Math.pow(Math.max(0.001, v / r), e);
   /* Akku */
-  const drain = Math.max(0.004, ((st.chip?.power ?? 0) * R.duty + scr.area * (st.display?.power ?? 0) * (DISP_DUTY[sp.cat] ?? 0) + BASE_W[sp.cat] + gearOf(sp).reduce((a, [, g]) => a + (g.w ?? 0), 0) + (hs ? hs.watt * 0.7 : 0) + (st.radio && sp.cat === 'phone' ? st.radio.power : 0) + (st.mic?.power ?? 0) * (sp.cat === 'headphones' ? 1.6 : 0.3) + (st.speaker && (sp.cat === 'speaker' || sp.cat === 'headphones') ? st.speaker.x.watt! * (sp.cat === 'speaker' ? 0.09 : 0.002) : 0)) * (1 + os.drain / 100));
+  const drain = Math.max(sp.cat === 'ring' ? 0.0004 : 0.004, ((st.chip?.power ?? 0) * R.duty + scr.area * (st.display?.power ?? 0) * (DISP_DUTY[sp.cat] ?? 0) + BASE_W[sp.cat] + gearOf(sp).reduce((a, [, g]) => a + (g.w ?? 0), 0) + (hs ? hs.watt * 0.7 : 0) + (st.radio && sp.cat === 'phone' ? st.radio.power : 0) + (st.mic?.power ?? 0) * (sp.cat === 'headphones' ? 1.6 : 0.3) + (st.speaker && (sp.cat === 'speaker' || sp.cat === 'headphones') ? st.speaker.x.watt! * (sp.cat === 'speaker' ? 0.09 : 0.002) : 0)) * (1 + os.drain / 100) * (isHealth(sp.cat) ? 1 + (st.sensors?.x.load ?? 0) : 1));
   const life = sp.wh > 0 ? sp.wh * (0.94) / drain : 0; const chg = st.battery ? 1 + (Math.sqrt(st.battery.x.charge! / 30) - 1) * 0.12 + st.battery.x.wireless! * (metal ? 0.0025 : 0.005) + (st.battery.x.cycles! - 800) / 14000 : 1;
   const z = Object.fromEntries(DIM_KEYS.map(d => [d, 0])) as Scores;
   z.perf = f(raw, R.perf, 0.65); z.ai = 0.55 * f((st.chip?.x.npu ?? 0) + 0.5, rk ? 12000 : 45, 0.42) + 0.45 * (rk ? f(rk.ram + 1, 1500, 0.4) : Math.min(190, os.ai * 1.35)); if (hs) z.display = hs.q;
@@ -259,9 +260,9 @@ export function evaluate(s: GameState, sp: ProductSpec, testing = 2, derived = f
   const thin = clamp((C.def.d / sp.d - 1) * 34, -14, 15), sbr = C.diag && sp.cat !== 'headset' ? scr.w * scr.h / (sp.w * sp.h) : 0.85;
   z.design = 47 + mf.design * 0.5 + mb.design * 0.7 + thin + (sbr - 0.82) * 90 + Math.min(5, sp.colors.length) * 1.4 + sp.build * 2.6 + (st.controls ? st.controls.score * 0.15 : 2) + (sp.notch === 'none' ? 4 : sp.notch === 'hole' ? 2 : 0) + clamp(6 - Math.abs(sp.corner - C.def.corner) * 0.4, -4, 6);
   z.software = os.score * (os.ram > sp.ram && C.ram[0]! > 0 ? 0.7 : 1) + (st.storage?.x.sec ?? 0) * 2 + (st.sensors?.score ?? 0) * 0.25;
-  z.build = 34 * (mf.strength + mb.strength) * 0.5 + sp.build * 8.5 + sp.ip * 1.7 + (relN ? relSum / relN - 1 : 0) * 80 + (st.sensors && sp.cat === 'watch' ? st.sensors.x.health! * 4 : 0);
+  z.build = 34 * (mf.strength + mb.strength) * 0.5 + sp.build * 8.5 + sp.ip * 1.7 + (relN ? relSum / relN - 1 : 0) * 80 + (st.sensors && isHealth(sp.cat) ? st.sensors.x.health! * 4 : 0);
   z.connect = (st.radio ? st.radio.score * sig : 45) + (st.ports?.score ?? 0) * 0.6 + (rk ? Math.log2(1 + rk.net / 25) * 6 : 0);
-  if (st.sensors && sp.cat === 'watch') z.connect += st.sensors.score * 0.6;
+  if (st.sensors && isHealth(sp.cat)) z.connect += st.sensors.score * 0.6;
   for (const [, g] of gearOf(sp)) for (const [d, v] of Object.entries(g.up) as [Dim, number][]) z[d] *= 1 + v / 100;
   for (const d of DIM_KEYS) z[d] = Math.max(1, z[d] * (1 + patent(d) / 100));
   let wsum = 0, lg = 0; for (const d of DIM_KEYS) { const w = (d === 'camera' && !st.camera) || (d === 'audio' && !st.speaker) ? 0 : C.weights[d] ?? 0; if (w) { wsum += w; lg += w * Math.log(z[d]); } } const overall = Math.exp(lg / wsum);

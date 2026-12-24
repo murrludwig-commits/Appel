@@ -68,7 +68,10 @@ export const FIELDS: Record<Kind, Field[]> = {
     { key: 'uwb', label: 'Ultrabreitband', type: 'bool' }, { key: 'sat', label: 'Satellitenfunk', type: 'bool', tech: 'radio2' }],
   sensors: [
     { key: 'finger', label: 'Fingerabdruck', type: 'bool' }, { key: 'face', label: '3D-Gesichtserkennung', type: 'bool', tech: 'depth' }, { key: 'lidar', label: 'LiDAR', type: 'bool', tech: 'depth' },
-    { key: 'pulse', label: 'Puls und Sauerstoff', type: 'bool' }, { key: 'ecg', label: 'EKG', type: 'bool', tech: 'health' }, { key: 'glucose', label: 'Blutzucker (optisch)', type: 'bool', tech: 'health2' }, { key: 'eye', label: 'Eye-Tracking', type: 'bool', tech: 'xr' }],
+    { key: 'eye', label: 'Eye-Tracking', type: 'bool', tech: 'xr' },
+    { key: 'pulse', label: 'Puls und Sauerstoff', type: 'bool' }, { key: 'ecg', label: 'EKG', type: 'bool', tech: 'health' }, { key: 'glucose', label: 'Blutzucker (optisch)', type: 'bool', tech: 'health2' },
+    { key: 'temp', label: 'Hauttemperatur', type: 'bool' }, { key: 'bp', label: 'Blutdruck', type: 'bool', tech: 'health' }, { key: 'sleep', label: 'Schlaf und Atmung', type: 'bool' }, { key: 'stress', label: 'Stress', type: 'bool' }, { key: 'hydra', label: 'Flüssigkeit', type: 'bool', tech: 'health' }, { key: 'motion', label: 'Bewegung und Sturz', type: 'bool' },
+    { key: 'leds', label: 'Messlichter', type: 'range', min: 2, max: 24, step: 2 }, { key: 'rate', label: 'Messungen pro Stunde', type: 'range', min: 1, max: 3600, step: 1 }, { key: 'acc', label: 'Messgenauigkeit', type: 'range', min: 1, max: 5, step: 1 }],
   ports: [
     { key: 'usb', label: 'USB-Standard', type: 'select', opts: [{ v: 'none', label: 'Kein Port' }, { v: '2', label: 'USB 2.0' }, { v: '3', label: 'USB 3.2' }, { v: '4', label: 'USB4' }, { v: 'tb', label: 'Thunderbolt 5', tech: 'mem2' }] },
     { key: 'count', label: 'Anzahl', type: 'range', min: 0, max: 8, step: 1 }, { key: 'jack', label: 'Klinkenanschluss', type: 'bool' }, { key: 'mag', label: 'Magnetkontakt', type: 'bool' }],
@@ -89,7 +92,7 @@ export const SUPPLIER: Record<Kind, [Params, Params, Params]> = {
   speaker: [{ drivers: 1, watt: 1, tuning: 1, spatial: false }, { drivers: 2, watt: 6, tuning: 2, spatial: false }, { drivers: 6, watt: 40, tuning: 4, spatial: true }],
   mic: [{ count: 1, anc: 0 }, { count: 3, anc: 1 }, { count: 6, anc: 3 }],
   radio: [{ cell: 'none', wifi: '6', uwb: false, sat: false }, { cell: '5g', wifi: '6', uwb: false, sat: false }, { cell: '5ga', wifi: '7', uwb: true, sat: true }],
-  sensors: [{ finger: false, face: false, lidar: false, pulse: false, ecg: false, glucose: false, eye: false }, { finger: true, face: false, lidar: false, pulse: true, ecg: false, glucose: false, eye: false }, { finger: true, face: true, lidar: true, pulse: true, ecg: true, glucose: false, eye: true }],
+  sensors: [{ finger: false, face: false, lidar: false, pulse: false, ecg: false, glucose: false, eye: false, temp: false, bp: false, sleep: false, stress: false, hydra: false, motion: true, leds: 4, rate: 6, acc: 1 }, { finger: true, face: false, lidar: false, pulse: true, ecg: false, glucose: false, eye: false, temp: false, bp: false, sleep: true, stress: false, hydra: false, motion: true, leds: 4, rate: 12, acc: 2 }, { finger: true, face: true, lidar: true, pulse: true, ecg: true, glucose: false, eye: true, temp: true, bp: false, sleep: true, stress: true, hydra: false, motion: true, leds: 8, rate: 60, acc: 3 }],
   ports: [{ usb: '2', count: 1, jack: false, mag: false }, { usb: '3', count: 2, jack: true, mag: false }, { usb: '4', count: 3, jack: true, mag: true }],
   controls: [{ buttons: 2, haptic: 1, crown: false, action: false }, { buttons: 3, haptic: 2, crown: true, action: false }, { buttons: 3, haptic: 4, crown: true, action: true }],
 };
@@ -97,7 +100,7 @@ export const TIER_NAMES = ['Basis', 'Standard', 'Premium'];
 
 /* ---------- Produktkategorien ---------- */
 export interface CatDef {
-  name: string; plural: string; tech?: string; group?: 'ki'; req: Kind[]; opt: Kind[];
+  name: string; plural: string; tech?: string; req: Kind[]; opt: Kind[];
   diag?: [number, number]; ratio?: number; wh: [number, number]; ram: number[]; stor: number[];
   w: [number, number]; h: [number, number]; d: [number, number];
   ref: { perf: number; life: number; price: number; ppi: number; watt: number; duty: number; vol: number; cool: number; weight: number };
@@ -126,6 +129,16 @@ export const CATS: Record<Cat, CatDef> = {
     ref: { perf: 240, life: 1, price: 1500, ppi: 200, watt: 70, duty: 0.1, vol: 0.4, cool: 60, weight: 5500 },
     weights: { perf: 35, ai: 8, display: 22, camera: 1, battery: 0, audio: 7, design: 10, software: 11, build: 3, connect: 3 }, units: 62, growth: -0.005, season: 0.2, assembly: 40, minutes: 4.5, work: 360, platform: 'computer',
     def: { diag: 24, wh: 0, ram: 16, stor: 512, w: 550, h: 330, d: 22, corner: 10, edge: 0.3, tiers: { chip: 2, display: 0, memory: 1, storage: 1, cooling: 1, speaker: 1, mic: 1, radio: 0, ports: 2, camera: 0 } } },
+  mini: { name: 'Mini-Computer', plural: 'Mini-Computer', tech: 'cat_computer', req: ['chip', 'memory', 'storage', 'cooling', 'radio', 'ports'], opt: ['speaker', 'mic'],
+    wh: [0, 0], ram: [8, 16, 24, 32, 64, 128], stor: [256, 512, 1024, 2048, 4096, 8192], w: [90, 260], h: [28, 120], d: [90, 260],
+    ref: { perf: 210, life: 1, price: 650, ppi: 1, watt: 45, duty: 0.1, vol: 0.5, cool: 40, weight: 720 },
+    weights: { perf: 42, ai: 14, display: 0, camera: 0, battery: 0, audio: 2, design: 16, software: 13, build: 6, connect: 7 }, units: 30, growth: 0.03, season: 0.2, assembly: 18, minutes: 2, work: 300, platform: 'computer',
+    def: { diag: 0, wh: 0, ram: 16, stor: 512, w: 127, h: 50, d: 127, corner: 28, edge: 0.4, tiers: { chip: 2, memory: 1, storage: 1, cooling: 1, speaker: 0, radio: 1, ports: 1 } } },
+  studio: { name: 'Studio-Computer', plural: 'Studio-Computer', tech: 'cat_computer', req: ['chip', 'memory', 'storage', 'cooling', 'radio', 'ports'], opt: ['speaker', 'mic'],
+    wh: [0, 0], ram: [32, 64, 96, 128, 256, 512], stor: [512, 1024, 2048, 4096, 8192, 16384], w: [140, 360], h: [60, 240], d: [140, 360],
+    ref: { perf: 520, life: 1, price: 2300, ppi: 1, watt: 150, duty: 0.15, vol: 0.5, cool: 150, weight: 2900 },
+    weights: { perf: 46, ai: 17, display: 0, camera: 0, battery: 0, audio: 2, design: 13, software: 9, build: 6, connect: 7 }, units: 12, growth: 0.04, season: 0.15, assembly: 45, minutes: 4, work: 440, platform: 'computer',
+    def: { diag: 0, wh: 0, ram: 64, stor: 1024, w: 197, h: 95, d: 197, corner: 38, edge: 0.4, tiers: { chip: 2, memory: 2, storage: 2, cooling: 2, speaker: 1, radio: 1, ports: 2 } } },
   watch: { name: 'Smartwatch', plural: 'Smartwatches', tech: 'cat_watch', req: ['chip', 'display', 'battery', 'memory', 'storage', 'radio', 'sensors', 'controls'], opt: ['speaker', 'mic', 'cooling'],
     diag: [1.2, 2.2], ratio: 1.18, wh: [0.8, 3], ram: [1, 2, 4], stor: [16, 32, 64, 128], w: [32, 50], h: [36, 56], d: [8, 16],
     ref: { perf: 24, life: 30, price: 290, ppi: 330, watt: 0.5, duty: 0.008, vol: 0.42, cool: 2.2, weight: 42 },
@@ -151,17 +164,17 @@ export const CATS: Record<Cat, CatDef> = {
     ref: { perf: 1, life: 1, price: 65, ppi: 1, watt: 0.1, duty: 0.1, vol: 0.62, cool: 4, weight: 170 },
     weights: { perf: 0, ai: 0, display: 0, camera: 0, battery: 46, audio: 0, design: 28, software: 0, build: 18, connect: 8 }, units: 520, growth: 0.03, season: 0.35, assembly: 3, minutes: 0.3, work: 60, platform: 'none',
     def: { diag: 0, wh: 18, ram: 0, stor: 0, w: 68, h: 104, d: 11, corner: 10, edge: 0.7, tiers: { battery: 1, ports: 0 } } },
-  server: { name: 'KI-Server', plural: 'KI-Server', group: 'ki', req: ['ports'], opt: ['controls', 'sensors'],
+  server: { name: 'KI-Server', plural: 'KI-Server', req: ['ports'], opt: ['controls', 'sensors'],
     wh: [0, 0], ram: [0], stor: [0], w: [200, 700], h: [120, 1100], d: [200, 800],
     ref: { perf: 7500, life: 1, price: 24000, ppi: 1, watt: 900, duty: 0.6, vol: 0.5, cool: 1200, weight: 26000 },
     weights: { perf: 34, ai: 36, display: 0, camera: 0, battery: 0, audio: 0, design: 6, software: 6, build: 8, connect: 10 }, units: 3, growth: 0.2, season: 0.05, assembly: 420, minutes: 20, work: 900, platform: 'none',
     def: { diag: 0, wh: 0, ram: 0, stor: 0, w: 370, h: 350, d: 480, corner: 14, edge: 0.4, tiers: { ports: 2 } } },
-  holo: { name: 'Hologramm-Projektor', plural: 'Hologramm-Projektoren', group: 'ki', req: ['chip', 'memory', 'storage', 'ports'], opt: ['radio', 'speaker', 'mic', 'cooling', 'battery'],
+  holo: { name: 'Hologramm-Projektor', plural: 'Hologramm-Projektoren', req: ['chip', 'memory', 'storage', 'ports'], opt: ['radio', 'speaker', 'mic', 'cooling', 'battery'],
     wh: [0, 120], ram: [8, 16, 24, 32, 64], stor: [128, 256, 512, 1024, 2048], w: [80, 500], h: [20, 160], d: [80, 500],
     ref: { perf: 130, life: 5, price: 1900, ppi: 1, watt: 30, duty: 0.4, vol: 0.5, cool: 26, weight: 1700 },
     weights: { perf: 10, ai: 16, display: 34, camera: 2, battery: 0, audio: 10, design: 14, software: 8, build: 3, connect: 3 }, units: 4, growth: 0.35, season: 0.4, assembly: 60, minutes: 5, work: 560, platform: 'none',
     def: { diag: 0, wh: 0, ram: 16, stor: 256, w: 220, h: 46, d: 220, corner: 110, edge: 0.6, tiers: { chip: 2, memory: 2, storage: 1, speaker: 1, mic: 2, radio: 1, ports: 1, cooling: 2 } } },
-  monitor: { name: 'Studio-Display', plural: 'Studio-Displays', group: 'ki', req: ['display', 'ports', 'speaker'], opt: ['camera', 'mic', 'chip', 'cooling', 'radio', 'controls', 'sensors'],
+  monitor: { name: 'Studio-Display', plural: 'Studio-Displays', req: ['display', 'ports', 'speaker'], opt: ['camera', 'mic', 'chip', 'cooling', 'radio', 'controls', 'sensors'],
     diag: [22, 57], ratio: 1.778, wh: [0, 0], ram: [0], stor: [0], w: [480, 1300], h: [280, 760], d: [8, 70],
     ref: { perf: 10, life: 1, price: 1500, ppi: 218, watt: 40, duty: 1, vol: 0.5, cool: 40, weight: 6200 },
     weights: { perf: 0, ai: 0, display: 56, camera: 3, battery: 0, audio: 9, design: 18, software: 2, build: 6, connect: 6 }, units: 22, growth: 0.03, season: 0.3, assembly: 32, minutes: 3, work: 320, platform: 'none',
@@ -171,12 +184,12 @@ export const CATS: Record<Cat, CatDef> = {
     ref: { perf: 2600, life: 1, price: 7500, ppi: 1, watt: 450, duty: 0.35, vol: 0.5, cool: 800, weight: 17000 },
     weights: { perf: 44, ai: 18, display: 0, camera: 0, battery: 0, audio: 1, design: 14, software: 9, build: 7, connect: 7 }, units: 6, growth: 0.04, season: 0.15, assembly: 160, minutes: 12, work: 620, platform: 'computer',
     def: { diag: 0, wh: 0, ram: 0, stor: 0, w: 258, h: 350, d: 420, corner: 18, edge: 0.5, tiers: { ports: 2, radio: 1 } } },
-  tracker: { name: 'Tracking-Kamera', plural: 'Tracking-Kameras', group: 'ki', req: ['camera', 'chip', 'ports'], opt: ['radio', 'battery', 'mic', 'cooling'],
+  tracker: { name: 'Tracking-Kamera', plural: 'Tracking-Kameras', req: ['camera', 'chip', 'ports'], opt: ['radio', 'battery', 'mic', 'cooling'],
     wh: [0, 40], ram: [0], stor: [0], w: [50, 300], h: [20, 80], d: [14, 80],
     ref: { perf: 60, life: 6, price: 190, ppi: 1, watt: 4, duty: 0.3, vol: 0.55, cool: 7, weight: 190 },
     weights: { perf: 14, ai: 10, display: 0, camera: 44, battery: 0, audio: 0, design: 14, software: 8, build: 5, connect: 5 }, units: 9, growth: 0.3, season: 0.4, assembly: 12, minutes: 1.2, work: 190, platform: 'none',
     def: { diag: 0, wh: 0, ram: 0, stor: 0, w: 128, h: 32, d: 28, corner: 15, edge: 0.7, tiers: { camera: 1, chip: 0, ports: 0, radio: 1 } } },
-  ring: { name: 'Smart-Ring', plural: 'Smart-Ringe', group: 'ki', req: ['battery', 'sensors', 'radio'], opt: ['controls', 'mic'],
+  ring: { name: 'Smart-Ring', plural: 'Smart-Ringe', req: ['battery', 'sensors', 'radio'], opt: ['controls', 'mic'],
     wh: [0.04, 0.4], ram: [0], stor: [0], w: [17, 30], h: [4, 14], d: [1.8, 5],
     ref: { perf: 2, life: 120, price: 240, ppi: 1, watt: 0.01, duty: 0.01, vol: 2.1, cool: 1, weight: 5 },
     weights: { perf: 0, ai: 0, display: 0, camera: 0, battery: 30, audio: 0, design: 32, software: 10, build: 14, connect: 14 }, units: 14, growth: 0.35, season: 0.5, assembly: 7, minutes: 0.8, work: 170, platform: 'none',

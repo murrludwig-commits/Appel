@@ -1,5 +1,5 @@
 /** Zentrales Datenmodell. Alles hier ist reines JSON und damit direkt speicherbar. */
-export type Cat = 'phone' | 'tablet' | 'laptop' | 'desktop' | 'watch' | 'headset' | 'headphones' | 'speaker' | 'accessory' | 'server' | 'holo' | 'monitor' | 'tower' | 'tracker' | 'ring' | 'fold' | 'glasses' | 'console' | 'tv' | 'drone' | 'robot';
+export type Cat = 'phone' | 'tablet' | 'laptop' | 'desktop' | 'mini' | 'studio' | 'watch' | 'headset' | 'headphones' | 'speaker' | 'accessory' | 'server' | 'holo' | 'monitor' | 'tower' | 'tracker' | 'ring' | 'fold' | 'glasses' | 'console' | 'tv' | 'drone' | 'robot';
 export type BayType = 'gpu' | 'cpu' | 'npu' | 'ram' | 'ssd' | 'net' | 'power' | 'cool';
 /** Ein Einschub im Server. id: eigener Chip, n: Menge */
 export interface Bay { t: BayType; n: number; id?: string }

@@ -1,4 +1,5 @@
 import { FIELDS } from './catalog.ts';
+import { HEALTH_TUNE, SENSE_KEYS } from './health.ts';
 import type { Cat, Dim, Kind, ProductSpec } from './types.ts';
 
 /** Besondere Ausstattung. Jede Geräteart hat ihre eigene Liste. up: Verbesserung je Bereich in Prozent, w: Mehrverbrauch in Watt, seen: am 3D-Modell sichtbar. */
@@ -10,6 +11,8 @@ export const GEAR: Record<Cat, Record<string, Gear>> = {
   tablet: { pen, magnets, leds, finger },
   laptop: { finger, sat: { ...sat, name: 'Mobilfunk', text: 'Internet unterwegs, ganz ohne WLAN.' }, haptic: { name: 'Haptisches Trackpad', text: 'Fühlt sich wie ein Klick an, ohne sich zu bewegen.', up: { software: 3, build: 3 } } },
   desktop: { lightbar, hood, finger },
+  mini: { leds, vesa: { name: 'Halterung für den Bildschirm', text: 'Klemmt den Computer unsichtbar hinter das Display.', up: { design: 3 } }, wake: { name: 'Immer bereit', text: 'Startet sofort und lädt Neues im Schlaf.', up: { software: 5 }, w: 0.4 } },
+  studio: { leds, front: { name: 'Kartenleser vorn', text: 'Speicherkarten und Kabel direkt an der Vorderseite.', up: { connect: 6 }, seen: true }, quiet: { name: 'Flüsterlüfter', text: 'Zwei langsame Lüfter, kaum zu hören.', up: { build: 5, design: 2 } } },
   monitor: { lightbar, hood, calib: { name: 'Farbsensor', text: 'Misst das Display und hält die Farben genau.', up: { display: 7 } } },
   watch: { crown: { name: 'Zweite Krone', text: 'Noch ein Drehrad auf der anderen Seite.', up: { software: 4 }, seen: true }, ecg: { name: 'EKG-Messung', text: 'Zeichnet den Herzrhythmus auf.', up: { connect: 6 }, twin: true }, dive: { name: 'Tauchmodus', text: 'Zeigt Tiefe und Tauchzeit.', up: { build: 6 } } },
   headset: { eyes: { name: 'Blicksteuerung', text: 'Du wählst mit den Augen aus.', up: { software: 7 }, w: 0.4 }, hands: { name: 'Handsteuerung', text: 'Bedienen ganz ohne Controller.', up: { software: 7 }, w: 0.5 }, leds },
@@ -43,9 +46,9 @@ export const canMirror = (c: Cat) => !['holo', 'tracker', 'ring', 'drone', 'robo
 
 /** Einstellungen, die nur bei bestimmten Geräten Sinn ergeben. Alles andere gilt überall. */
 const ONLY: Record<string, Cat[]> = {
-  'sensors.finger': ['phone', 'tablet', 'laptop', 'desktop', 'fold'], 'sensors.face': ['phone', 'tablet', 'laptop', 'desktop', 'monitor', 'fold', 'tv', 'robot'], 'sensors.lidar': ['phone', 'tablet', 'headset', 'fold', 'drone', 'robot'], 'sensors.pulse': ['watch', 'ring', 'headphones'], 'sensors.ecg': ['watch', 'ring'], 'sensors.glucose': ['watch', 'ring'], 'sensors.eye': ['headset', 'glasses'],
+  'sensors.finger': ['phone', 'tablet', 'laptop', 'desktop', 'fold'], 'sensors.face': ['phone', 'tablet', 'laptop', 'desktop', 'monitor', 'fold', 'tv', 'robot'], 'sensors.lidar': ['phone', 'tablet', 'headset', 'fold', 'drone', 'robot'], ...Object.fromEntries([...SENSE_KEYS, ...HEALTH_TUNE].map(k => [`sensors.${k}`, ['watch', 'ring'] as Cat[]])), 'sensors.eye': ['headset', 'glasses'],
   'controls.buttons': ['phone', 'tablet', 'watch', 'headset', 'headphones', 'speaker', 'accessory', 'monitor', 'ring', 'fold', 'glasses', 'console', 'robot'], 'controls.haptic': ['phone', 'tablet', 'laptop', 'watch', 'headset', 'ring', 'fold', 'console'], 'controls.crown': ['watch', 'headset', 'headphones'], 'controls.action': ['phone', 'tablet', 'watch', 'headset', 'headphones', 'fold', 'glasses', 'console'],
-  'ports.jack': ['phone', 'tablet', 'laptop', 'desktop', 'monitor', 'tower', 'headphones', 'speaker', 'console', 'tv'], 'ports.mag': ['phone', 'tablet', 'laptop', 'headset', 'headphones', 'accessory', 'fold', 'console'],
+  'ports.jack': ['phone', 'tablet', 'laptop', 'desktop', 'mini', 'studio', 'monitor', 'tower', 'headphones', 'speaker', 'console', 'tv'], 'ports.mag': ['phone', 'tablet', 'laptop', 'headset', 'headphones', 'accessory', 'fold', 'console'],
   'radio.cell': ['phone', 'tablet', 'laptop', 'watch', 'headset', 'fold', 'glasses', 'drone', 'robot'], 'radio.sat': ['phone', 'tablet', 'watch', 'fold', 'drone'], 'radio.uwb': ['phone', 'tablet', 'watch', 'headset', 'headphones', 'speaker', 'accessory', 'tracker', 'ring', 'fold', 'glasses', 'console', 'drone', 'robot'],
   'camera.lenses': ['phone', 'tablet', 'headset', 'tracker', 'fold', 'glasses', 'drone', 'robot'], 'camera.zoom': ['phone', 'tablet', 'fold', 'drone'], 'camera.macro': ['phone', 'tablet', 'fold'], 'camera.night': ['phone', 'tablet', 'headset', 'tracker', 'fold', 'drone', 'robot'],
   'battery.wireless': ['phone', 'tablet', 'watch', 'headset', 'headphones', 'speaker', 'accessory', 'ring', 'holo', 'fold', 'glasses', 'robot'],
