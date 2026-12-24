@@ -70,7 +70,9 @@ export interface OsVersion {
 export interface OsDesign { accent: string; wall: string; icon: string; grid: number; font: number; glass: number; anim: string; widgets: string[]; controls: string[]; dark: boolean;
   /** Eigene Farben, Muster und Zeichnung des Hintergrunds */ bg?: [string, string, string]; style?: string; ink?: Ink[];
   /** Aussehen der Symbole und der Uhr */ look?: string; size?: number; names?: boolean; clock?: string; round?: number; dock?: number;
-  /** Reihenfolge, ausgeblendete und angepasste Apps */ order?: string[]; hide?: string[]; own?: Record<string, { n?: string; c?: string; g?: number }>; mem?: string }
+  /** Reihenfolge, ausgeblendete und angepasste Apps */ order?: string[]; hide?: string[]; own?: Record<string, { n?: string; c?: string; g?: number; /** selbst gezeichnetes Symbol */ ink?: Ink[] }>; mem?: string;
+  folders?: { id: string; n: string; a: string[] }[]; /** Öffnen von Apps */ trans?: string;
+  lock?: { pos?: string; clock?: string; size?: number; msg?: string; news?: boolean; wall?: string; color?: string }; boot?: { kind?: string; text?: string; color?: string; tone?: string } }
 /** Strich auf dem Hintergrund, Punkte von 0 bis 1 */
 export interface Ink { c: string; w: number; p: number[] }
 export interface OperatingSystem { id: string; name: string; platform: string; design: OsDesign; versions: OsVersion[]; live: string | null; crashes: number; security: number; privacy: number }

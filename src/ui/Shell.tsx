@@ -11,6 +11,7 @@ import { Software } from './pages/software.tsx';
 import { Shop } from './pages/shop.tsx';
 import { StorePage, StorePlan } from './pages/storeviews.tsx';
 import { AiButton, AiDock } from './AiDock.tsx';
+import { tempo, TempoMeter } from './Tempo.tsx';
 import { ConnectPage } from './pages/connect.tsx';
 import { ShowPage } from './pages/show.tsx';
 import { SettingsPage, speedText } from './pages/system.tsx';
@@ -38,7 +39,7 @@ export function Shell() {
     <main class={a.page === 'store' ? 'full' : ''}><Cur key={a.page + (['software', 'products'].includes(a.page) ? '' : a.arg)} /></main>
     {pop === 'n' && <div class="pop"><div class="between"><h2>Nachrichten</h2><button class="link small" type="button" onClick={() => { for (const n of s.notes) n.read = true; a.emit(); }}>Alle gelesen</button></div>{s.notes.slice(0, 40).map(n => <div class="ins" key={n.id}><div class="between small"><span><span class={'sev ' + ({ warn: 's2', bad: 's3' }[n.level as string] ?? '')} />{n.area}</span><span class="dim">{fmtDate(n.day)}</span></div><p style={{ fontWeight: n.read ? 400 : 600 }}>{n.text}</p></div>)}</div>}
     {pop === 't' && <div class="pop"><h2>Spieltempo</h2>{SPEEDS.map(([v, l, t]) => <button key={l} type="button" class={'res ' + (s.speed === v ? 'on' : '')} onClick={() => { a.setSpeed(v); setPop(''); }}><b>{l}</b><span class="dim small">{t}</span></button>)}<Range label="Eigenes Tempo" v={Math.log2(s.speed || 3)} on={v => a.setSpeed(2 ** v)} min={-6} max={6.6} step={0.1} fmt={() => speedText(s.speed || 3)} /></div>}
-    {menu && <div style={{ position: 'fixed', inset: 0, zIndex: 47, background: 'rgba(0,0,0,.4)' }} onClick={() => setMenu(false)} />}{find && <Search onClose={() => setFind(false)} />}{ctxMenu && <div class="ctx" role="menu" style={{ left: Math.min(ctxMenu.x, innerWidth - 220), top: Math.min(ctxMenu.y, innerHeight - ctxMenu.items.length * 42 - 16) }}>{ctxMenu.items.map(([l, f]) => <button key={l} type="button" role="menuitem" onClick={() => { closeCtx(); f(); }}>{l}</button>)}</div>}{s.bankrupt && <Bankrupt />}<AiDock /></div>;
+    {tempo.on && <TempoMeter />}{menu && <div style={{ position: 'fixed', inset: 0, zIndex: 47, background: 'rgba(0,0,0,.4)' }} onClick={() => setMenu(false)} />}{find && <Search onClose={() => setFind(false)} />}{ctxMenu && <div class="ctx" role="menu" style={{ left: Math.min(ctxMenu.x, innerWidth - 220), top: Math.min(ctxMenu.y, innerHeight - ctxMenu.items.length * 42 - 16) }}>{ctxMenu.items.map(([l, f]) => <button key={l} type="button" role="menuitem" onClick={() => { closeCtx(); f(); }}>{l}</button>)}</div>}{s.bankrupt && <Bankrupt />}<AiDock /></div>;
 }
 function Bankrupt() { const s = app.game!; return <div class="over"><div class="modal" role="alertdialog" aria-modal="true" aria-label="Zahlungsunfähig"><h2>{s.company} ist zahlungsunfähig</h2><p>Das Konto war zu lange überzogen. Ein Investor bietet an, die Schulden zu übernehmen. Dafür sinkt dein Anteil von {s.equity.toFixed(1).replace('.', ',')} % auf {(s.equity * 0.45).toFixed(1).replace('.', ',')} %, und dein Ruf leidet.</p><div class="row"><Btn p onClick={() => act('rescue')}>Rettung annehmen</Btn><Btn onClick={() => void app.quit()}>Zum Startbildschirm</Btn></div></div></div>; }
 function Search({ onClose }: { onClose: () => void }) {

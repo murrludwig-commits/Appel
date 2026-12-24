@@ -67,7 +67,10 @@
 - Fertige Größen für jede Geräteart und Ringgrößen nach Fingerumfang (`sizes.ts`).
 - Gewicht in Gramm (`heft`), leichter bedeutet weniger stabil.
 - Zurück und Vor je Gerät (`store.ts`) und im Chip-Studio, auch mit Strg+Z. Der Verlauf gilt bis zum Neuladen.
-- 93 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
+- Wischgesten im eigenen System (`src/ui/OsLive.tsx`): Seiten, App-Bibliothek, Mitteilungen, Kontrollzentrum, Suche, offene Apps, Zurück und Startbildschirm folgen dem Finger. Dazu Sperrbildschirm, Startanimation mit Ton, Ordner, gezeichnete Symbole und vier Bewegungen beim Öffnen
+- Hologramm im Store direkt bedienbar (`linkAll` in `AirControl.tsx` verbindet alles Fehlende), Geräte mit Bildschirm im Store ausprobieren
+- Tempo-Messung (`src/ui/Tempo.tsx`), einschaltbar in den Einstellungen
+- 95 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
 - Browsertests in Chromium: alle Seiten am Desktop, zwölf Ansichten im Handyformat, vollständiger Spielablauf mit Konto, Export und Import.
 - Der Browsertest lief mit Software-Rendering. **Bildraten auf echten Grafikkarten, Handys und Tablets sind nicht gemessen**, ebenso andere Browser.
 

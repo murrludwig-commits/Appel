@@ -7,7 +7,8 @@ import { MUSIC, playMusic, ring, type Playing } from '../../app/music.ts';
 import { homeApps, type AppIcon } from '../../three/screen.ts';
 import { Thumb } from '../../three/Viewer.tsx';
 import { mirrorOs } from '../AirControl.tsx';
-import { Glyph, OsPreview } from '../OsPreview.tsx';
+import { Glyph } from '../OsPreview.tsx';
+import { OsPreview } from '../OsLive.tsx';
 import { act, Btn, Empty, Page, Panel, Text } from '../kit.tsx';
 
 /* Verbund: alle eigenen Geräte arbeiten zusammen. Was ein Gerät kann, hängt an seinen echten Bauteilen. */
