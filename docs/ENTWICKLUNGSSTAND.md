@@ -82,7 +82,8 @@
 - Falt-Handys in sechs Bauformen, die faltbaren mit Außendisplay (`buildFold`, `buildFlip`)
 - Menü mit fünf Bereichen, auf kleinen Bildschirmen als Leiste unten, größere Tasten bei Fingerbedienung
 - Große Vorstellung (`src/three/stage3d.ts`, `src/ui/pages/premiere.tsx`): Bühne mit Leinwand, Moderator, Publikum, Scheinwerfern, Applaus und Konfetti; spielt die Szenen des Films
-- 131 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
+- Store: Kleinteile weit entfernter Geräte werden nicht gezeichnet (`markMinor` in `src/three/merge.ts`)
+- 132 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
 - Browsertests in Chromium: alle Seiten am Desktop, zwölf Ansichten im Handyformat, vollständiger Spielablauf mit Konto, Export und Import.
 - Der Browsertest lief mit Software-Rendering. **Bildraten auf echten Grafikkarten, Handys und Tablets sind nicht gemessen**, ebenso andere Browser.
 

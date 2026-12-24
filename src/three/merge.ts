@@ -25,6 +25,11 @@ export function twin(g: THREE.Object3D): THREE.Object3D {
 }
 /** Gibt nur die zusammengefassten Netze frei; Materialien und Einzelteile gehören dem Original. */
 export function dropTwin(o: THREE.Object3D): void { o.removeFromParent(); o.traverse(m => { if (m.userData.merged) (m as THREE.Mesh).geometry.dispose(); }); }
+/** Merkt Kleinteile (Schrauben, Ringe, Fugen), die aus der Ferne niemand sieht. Sie werden dort nicht gezeichnet und werfen keinen Schatten. */
+export function markMinor(root: THREE.Object3D, share = 0.94): void {
+  const l: { m: THREE.Mesh; a: number }[] = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(); root.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh || !m.visible) return; const p = m.geometry.attributes.position!, I = m.geometry.index, n = I ? I.count : p.count, at = (i: number) => I ? I.getX(i) : i, step = 3 * Math.max(1, Math.floor(n / 9000)); let s = 0; for (let i = 0; i + 2 < n; i += step) { a.fromBufferAttribute(p, at(i)); b.fromBufferAttribute(p, at(i + 1)).sub(a); c.fromBufferAttribute(p, at(i + 2)).sub(a); s += b.cross(c).length(); } l.push({ m, a: s * step / 3 * ((m as THREE.InstancedMesh).count ?? 1) }); });
+  l.sort((x, y) => y.a - x.a); const all = l.reduce((s, x) => s + x.a, 0); let sum = 0; for (const x of l) { const t = x.m.material as THREE.MeshStandardMaterial; if (sum > all * share && !t.emissiveMap && !t.map) { x.m.userData.minor = true; x.m.castShadow = false; } sum += x.a; }
+}
 /** Ersetzt Relief- und Glanzkarten durch feste Werte. Das spart auf Tablets und Handys gut ein Drittel der Rechenzeit pro Bild. */
 export function flatten(root: THREE.Object3D): void { const seen = new Set<THREE.Material>(); root.traverse(o => { const k = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (!k?.isMeshStandardMaterial || seen.has(k)) return; seen.add(k); if (k.roughnessMap) { k.roughness = Math.min(1, k.roughness * 0.75); k.roughnessMap = null; } k.normalMap = k.bumpMap = k.metalnessMap = k.aoMap = null; k.needsUpdate = true; }); }
 /** Nimmt teuren Materialien auf schwächeren Geräten die aufwendigen Schichten. */

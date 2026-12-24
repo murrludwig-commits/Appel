@@ -14,3 +14,9 @@ describe('Zubehör', () => {
 describe('Falt-Handys', () => {
   it('jede Bauform lässt sich anlegen und behält ihre Maße', () => { for (const [m, form, w, h] of [['foldwide', 'wide', 161.4, 123.9], ['foldduo', 'duo', 164.6, 117.8], ['flip', 'flip', 75.2, 166.7]] as const) { const s = newGame({ company: 'T', founder: 'T', color: '#c8371e', difficulty: 'normal', seed: 7 }); run(s, 'setMoney', [0]); const id = run(s, 'createModel', [m]).id!, p = s.products.find(x => x.id === id)!; expect(p.spec.form).toBe(form); expect(p.spec.w).toBeCloseTo(w, 0); expect(p.spec.h).toBeCloseTo(h, 0); expect(run(s, 'updateSpec', [id, { angle: 0 }]).ok).toBe(true); expect(p.spec.w).toBeCloseTo(w, 0); } });
 });
+describe('Store', () => {
+  it('markiert nur Kleinteile, nie die großen Flächen', async () => {
+    const T = await import('three'), { markMinor } = await import('../src/three/merge.ts'), g = new T.Group(), m = new T.MeshStandardMaterial(), big = new T.Mesh(new T.BoxGeometry(1, 1, 1), m), small = new T.Mesh(new T.BoxGeometry(0.01, 0.01, 0.01), m); g.add(small, big); markMinor(g);
+    expect(big.userData.minor).toBeUndefined(); expect(small.userData.minor).toBe(true); expect(small.visible).toBe(true);
+  });
+});
