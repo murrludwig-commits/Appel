@@ -72,7 +72,8 @@
 - Tempo-Messung (`src/ui/Tempo.tsx`), einschaltbar in den Einstellungen
 - Oberflächen (`src/sim/skins.ts`, `src/three/skin.ts`): Holz, Leder, Marmor, Schiefer, Beton, Kork, Gold und Kupfer, sieben fühlbare Muster, Farbverläufe, eigene Farben je Teil, Gravuren und Firmenlogo. Alles wird im Shader aus der Lage im Gerät berechnet
 - Testlabor (`src/sim/lab.ts`, `src/three/lab3d.ts`): Fall-, Wasser-, Hitze-, Akku- und Biegetest in 3D, mit Prüfbericht und Vorschlägen, die das Problem direkt am Gerät beheben
-- 100 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
+- Chips: Schichten stapeln, bis 8 Chips verbinden (3D mit Brücken), Wärmebild, fließende Daten, Wettrennen und Wertevergleich (`src/ui/ChipCompare.tsx`)
+- 104 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
 - Browsertests in Chromium: alle Seiten am Desktop, zwölf Ansichten im Handyformat, vollständiger Spielablauf mit Konto, Export und Import.
 - Der Browsertest lief mit Software-Rendering. **Bildraten auf echten Grafikkarten, Handys und Tablets sind nicht gemessen**, ebenso andere Browser.
 

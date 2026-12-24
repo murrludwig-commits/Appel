@@ -21,7 +21,8 @@ export interface Stroke { t: 'pen' | 'marker' | 'spray' | 'erase'; c: string; w:
 export interface Mark { id: string; k: 'text' | 'logo'; t: string; f: string; x: number; y: number; s: number; r: number; b: 0 | 1; m: 'cut' | 'metal' | 'print' | 'glow'; c: string }
 /** Chip-Grundriss in Millimetern. Leitungen sind Punktlisten x, y. */
 export interface ChipBlock { t: string; x: number; y: number; w: number; h: number; /** Selbst gewählte Zahl der Kerne oder TOPS */ n?: number }
-export interface ChipPlan { w: number; h: number; blocks: ChipBlock[]; wires: number[][] }
+export interface ChipPlan { w: number; h: number; blocks: ChipBlock[]; wires: number[][]; /** Zusätzliche Siliziumschichten auf dem Chip, von unten nach oben */ layers?: LayerType[]; /** So viele gleiche Chips sind im Gehäuse verbunden */ dies?: number }
+export type LayerType = 'c' | 'n' | 'g' | 'm';
 export interface XY { x: number; y: number }
 export interface ProductSpec {
   cat: Cat; tier: string; parts: Partial<Record<Kind, string>>;

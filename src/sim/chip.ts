@@ -1,4 +1,4 @@
-import type { ChipBlock, ChipPlan, Params } from './types.ts';
+import type { ChipBlock, ChipPlan, LayerType, Params } from './types.ts';
 import { clamp } from './rng.ts';
 
 /** Bausteine, die sich auf dem Silizium platzieren lassen. heat: relative Wärme je Fläche. */
@@ -12,6 +12,24 @@ export const BLOCKS: Record<string, { name: string; color: string; text: string;
   i: { name: 'Ein- und Ausgabe', color: '#8c8f96', text: 'Anschlüsse, Display, Kamera und Sicherheit.', heat: 0.15 },
   f: { name: 'Funkmodem', color: '#c65b8d', text: 'Mobilfunk und WLAN.', heat: 0.3 },
 };
+/** Schichten, die sich auf den Chip stapeln lassen. warm: zusätzliche Grad je Schicht. */
+export const LAYERS: Record<LayerType, { name: string; color: string; text: string; warm: number }> = {
+  c: { name: 'Cache-Schicht', color: '#3aa88a', text: 'Mehr schneller Zwischenspeicher direkt über den Kernen.', warm: 2 },
+  m: { name: 'Speicher-Schicht', color: '#5f9e3f', text: 'Arbeitsspeicher auf dem Chip, sehr kurze Wege.', warm: 3 },
+  n: { name: 'KI-Schicht', color: '#8a63d2', text: 'Eine ganze Lage nur für neuronale Netze.', warm: 6 },
+  g: { name: 'Grafik-Schicht', color: '#3f8fd2', text: 'Eine zweite Lage voller GPU-Kerne.', warm: 9 },
+};
+export const MAX_LAYERS = 12, DIES = [1, 2, 4, 6, 8];
+/** Anordnung der verbundenen Chips: Spalten und Reihen */
+export const dieGrid = (n = 1): [number, number] => n <= 1 ? [1, 1] : n === 2 ? [2, 1] : [Math.ceil(n / 2), 2];
+/** Zusätzliche Kerne aus Schichten, für einen einzelnen Chip */
+export const layerUnits = (p: ChipPlan, t: 'n' | 'g', node: number, arch: number) => (p.layers ?? []).filter(l => l === t).length * autoUnits({ t, x: 0, y: 0, w: p.w * 0.9, h: p.h * 0.9 }, node, arch);
+/** Temperaturkarte aus nx mal ny Feldern, Werte in Grad. Heiße Blöcke strahlen auf ihre Nachbarn ab. */
+export function heatMap(p: ChipPlan, clock: number, node: number, arch: number, nx = 48, ny = 48): Float32Array {
+  const q = new Float32Array(nx * ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const b = p.blocks[blockAt(p, (i + 0.5) / nx * p.w, (j + 0.5) / ny * p.h)]; if (b) q[j * nx + i] = BLOCKS[b.t]!.heat * Math.sqrt(Math.max(0.3, units(b, node, arch) / autoUnits(b, node, arch))); }
+  for (let k = 0; k < 10; k++) { const o = q.slice(); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const g = (a: number, b: number) => o[Math.max(0, Math.min(ny - 1, b)) * nx + Math.max(0, Math.min(nx - 1, a))]!; q[j * nx + i] = o[j * nx + i]! * 0.4 + (g(i - 1, j) + g(i + 1, j) + g(i, j - 1) + g(i, j + 1)) * 0.15; } }
+  const k = 46 * Math.pow(clock / 3.6, 1.6) * Math.pow(node / 3, 0.35), warm = (p.layers ?? []).reduce((a, l) => a + LAYERS[l].warm, 0); return q.map(v => 34 + v * k + warm);
+}
 export const area = (b: ChipBlock) => b.w * b.h;
 /** Flächenbedarf je Funktionseinheit gegenüber 3 nm */
 const scale = (node: number, arch: number) => Math.pow(node / 3, 1.1) * (1 + 0.04 * (arch - 1));
@@ -44,15 +62,16 @@ export const unitText = (b: ChipBlock, node: number, arch: number) => { const u 
 export interface ChipResult { params: Params; tips: string[]; temp: number; used: number; linked: number; cache: number }
 /** Leitet aus dem gezeichneten Grundriss die technischen Werte ab. max begrenzt auf den Stand der Technik. */
 export function deriveChip(p: ChipPlan, base: Params, max: { cpu: number; gpu: number; npu: number }): ChipResult {
-  const node = Number(base.node) || 3, arch = Number(base.arch) || 1, die = p.w * p.h, sum = (t: string) => p.blocks.reduce((a, b) => a + (b.t === t ? units(b, node, arch) : 0), 0), has = (t: string) => p.blocks.some(b => b.t === t), tips: string[] = [];
+  const node = Number(base.node) || 3, arch = Number(base.arch) || 1, die = p.w * p.h, layers = p.layers ?? [], many = p.dies ?? 1, /* Verbundene Chips verlieren wenig an der Brücke */ joined = many > 1 ? many * (1 - 0.02 * Math.log2(many)) : 1, count = (t: LayerType) => layers.filter(l => l === t).length, sum = (t: string) => p.blocks.reduce((a, b) => a + (b.t === t ? units(b, node, arch) : 0), 0), has = (t: string) => p.blocks.some(b => b.t === t), tips: string[] = [];
   const L = links(p), good = new Set<number>(); let len = 0; const helpful = (b?: ChipBlock) => b?.t === 'c' || b?.t === 'm'; for (const [a, b, l] of L) { if (helpful(p.blocks[b])) good.add(a); if (helpful(p.blocks[a])) good.add(b); len += l; }
   let ca = 0, cl = 0; p.blocks.forEach((b, i) => { if (BLOCKS[b.t]!.compute) { ca += area(b); if (good.has(i)) cl += area(b); } }); const linked = ca ? cl / ca : 0, cache = p.blocks.reduce((a, b) => a + (b.t === 'c' ? area(b) : 0), 0) / die, used = p.blocks.reduce((a, b) => a + area(b), 0) / die;
   /* Mehr Kerne als üblich auf gleicher Fläche: mehr Leistung, aber auch mehr Hitze */ const dn = (b: ChipBlock) => Math.sqrt(Math.max(0.3, units(b, node, arch) / autoUnits(b, node, arch))); let hot = 0; for (let i = 0; i < p.blocks.length; i++) for (let j = i + 1; j < p.blocks.length; j++) { const a = p.blocks[i]!, b = p.blocks[j]!, h = Math.min(BLOCKS[a.t]!.heat, BLOCKS[b.t]!.heat); if (h < 0.5) continue; const dx = Math.max(0, a.x - b.x - b.w, b.x - a.x - a.w), dy = Math.max(0, a.y - b.y - b.h, b.y - a.y - a.h); if (Math.hypot(dx, dy) < 0.5) hot += h; }
-  const clock = Number(base.clock) || 3, dens = p.blocks.reduce((a, b) => a + area(b) * BLOCKS[b.t]!.heat * dn(b), 0) / die, temp = 34 + dens * 44 * Math.pow(clock / 3.6, 1.6) * Math.pow(node / 3, 0.35) + Math.min(14, hot * 2.4);
-  const boost = clamp(1 + Math.min(0.22, cache * 1.1) + 0.2 * linked - 0.12 * (1 - linked) - (has('m') ? 0 : 0.12) - Math.min(0.05, L.length ? len / L.length / (p.w + p.h) * 0.08 : 0) - Math.max(0, temp - 78) * 0.006, 0.55, 1.5);
+  const clock = Number(base.clock) || 3, dens = p.blocks.reduce((a, b) => a + area(b) * BLOCKS[b.t]!.heat * dn(b), 0) / die, temp = 34 + dens * 44 * Math.pow(clock / 3.6, 1.6) * Math.pow(node / 3, 0.35) + Math.min(14, hot * 2.4) + layers.reduce((a, l) => a + LAYERS[l].warm, 0) + (many - 1) * 0.8;
+  const boost = clamp(1 + Math.min(0.22, cache * 1.1) + (1 - Math.pow(0.72, count('c') + count('m') * 1.2)) * 0.45 + 0.2 * linked - 0.12 * (1 - linked) - (has('m') ? 0 : 0.12) - Math.min(0.05, L.length ? len / L.length / (p.w + p.h) * 0.08 : 0) - Math.max(0, temp - 78) * 0.006, 0.55, 1.9);
   if (!has('p') && !has('e')) tips.push(has('g') || has('n') ? `Reiner ${has('g') ? 'Grafikchip' : 'KI-Chip'}: Er arbeitet im Server oder als Zusatzchip neben einem Chip mit Prozessorkernen.` : 'Der Chip ist noch leer. Zeichne mindestens einen Rechenblock.'); if (!has('m')) tips.push('Ein Speichercontroller fehlt. Dadurch warten alle Einheiten auf Daten.'); if (!has('c')) tips.push('Cache neben den Kernen macht den Chip spürbar schneller.');
   const open = p.blocks.filter((b, i) => BLOCKS[b.t]!.compute && !good.has(i)); if (open.length && (has('c') || has('m'))) tips.push(`${BLOCKS[open[0]!.t]!.name} ist noch nicht mit Cache oder Speichercontroller verbunden. Zieh eine Leitung.`); if (hot > 1.4) tips.push('Heiße Blöcke liegen direkt nebeneinander. Setz Cache oder Abstand dazwischen.'); if (!has('i')) tips.push('Ohne Ein- und Ausgabe fehlen Display und Anschlüsse.'); if (used < 0.6) tips.push(`${Math.round((1 - used) * 100)} % der Fläche sind leer. Ein kleinerer Chip wäre sparsamer.`);
-  return { params: { ...base, cpu: clamp(Math.round(sum('p') + sum('e') * 0.45), 0, max.cpu), gpu: clamp(sum('g'), 0, max.gpu), npu: clamp(sum('n'), 0, max.npu), boost: +boost.toFixed(3), die: +die.toFixed(1) }, tips, temp, used, linked, cache };
+  if (temp > 90 && layers.length) tips.push('Die Schichten stauen die Wärme. Nimm eine Schicht weg oder senke den Takt.');
+  return { params: { ...base, cpu: clamp(Math.round((sum('p') + sum('e') * 0.45) * joined), 0, max.cpu), gpu: clamp(Math.round((sum('g') + layerUnits(p, 'g', node, arch)) * joined), 0, max.gpu), npu: clamp(Math.round((sum('n') + layerUnits(p, 'n', node, arch)) * joined), 0, max.npu), boost: +boost.toFixed(3), die: +(die * many * (1 + layers.length * 0.15)).toFixed(1) }, tips, temp, used, linked, cache };
 }
 /** Spezialchip: vier gleiche Rechenblöcke um einen großen Cache, sonst nur das Nötigste. */
 export function soloPlan(t: 'g' | 'p' | 'n', w: number, h: number, n: number): ChipPlan {
