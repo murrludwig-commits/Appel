@@ -1,3 +1,4 @@
+import { MOVES } from '../../sim/gear.ts';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Film, Product, Scene } from '../../sim/types.ts';
 import { CATS, DIMS } from '../../sim/catalog.ts';
@@ -14,7 +15,7 @@ import { dimsOf, specRows } from './products.tsx';
 
 /* Vorstellung: ein Film mit Kamerafahrten und Musik, dazu Werbebilder. */
 const SHOTS: Record<string, string> = { zoom: 'Heranfahren', rise: 'Von unten hoch', orbit: 'Umrundung', close: 'Nahaufnahme', back: 'Rückseite', top: 'Von oben', explode: 'Zerlegt', live: 'In Bewegung' };
-const MOVES = ['fold', 'console', 'drone', 'robot'];
+
 interface Mood { name: string; a: string; b: string; ink: string; dim: string; light: 'launch' | 'gallery' }
 const MOODS: Record<string, Mood> = {
   stage: { name: 'Bühne', a: '#5a2a20', b: '#0b0909', ink: '#ffffff', dim: '#e8ddd6', light: 'launch' }, white: { name: 'Studio hell', a: '#ffffff', b: '#cfcac2', ink: '#161412', dim: '#4b463f', light: 'gallery' },

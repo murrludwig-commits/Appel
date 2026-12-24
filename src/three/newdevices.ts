@@ -5,22 +5,22 @@ import { formOf } from '../sim/gear.ts';
 import { block, pane, pcbTexture, ribbon, slab, turned, type CornerStyle, type EdgeStyle } from './geo.ts';
 
 /* Falt-Handy, Brille, Konsole, Fernseher-Extras, Drohne und Roboter. Maße in Millimetern. */
-type V3 = [number, number, number];
+export type V3 = [number, number, number];
 type Add = (g: THREE.BufferGeometry, m: THREE.Material, x?: number, y?: number, z?: number, ex?: V3, label?: string, parent?: THREE.Object3D) => THREE.Mesh;
 export interface NewKit {
   s: GameState; sp: ProductSpec; G: THREE.Group; add: Add; frame: THREE.Material; back: THREE.Material; black: THREE.Material; det: number; open: boolean; col: string; second: string; accent: string; bev: number;
   body: (w: number, h: number, d: number, r: number, b: number, n: number, main?: boolean) => THREE.BufferGeometry; screenMat: (aspect: number) => THREE.Material;
   camera: (x: number, y: number, z: number, dir: number, parent?: THREE.Object3D, ex?: number) => void; internals: (w: number, h: number, z: number, into?: THREE.Object3D) => void; mat: (id: string, c: string) => THREE.MeshPhysicalMaterial; emblem: (x: number, y: number, z: number, r: number, dir: number, ex: V3, parent?: THREE.Object3D) => void;
 }
-const std = (c: string, metal = 0, rough = 0.5) => new THREE.MeshStandardMaterial({ color: c, metalness: metal, roughness: rough });
-const glow = (c: string, k = 1.6) => new THREE.MeshStandardMaterial({ color: '#000', emissive: c, emissiveIntensity: k });
-const lensMat = () => new THREE.MeshPhysicalMaterial({ color: '#070a18', roughness: 0.03, metalness: 0.4, clearcoat: 1, iridescence: 0.7, iridescenceIOR: 1.6 });
+export const std = (c: string, metal = 0, rough = 0.5) => new THREE.MeshStandardMaterial({ color: c, metalness: metal, roughness: rough });
+export const glow = (c: string, k = 1.6) => new THREE.MeshStandardMaterial({ color: '#000', emissive: c, emissiveIntensity: k });
+export const lensMat = () => new THREE.MeshPhysicalMaterial({ color: '#070a18', roughness: 0.03, metalness: 0.4, clearcoat: 1, iridescence: 0.7, iridescenceIOR: 1.6 });
 /** Bewegung für Film und Vorführung. null stellt die Ausgangslage wieder her. */
 export type Live = (t: number | null) => void;
 /** Kleines Bild auf durchsichtigem Grund, zum Beispiel ein Gesicht oder die Anzeige im Brillenglas */
-function picture(w: number, h: number, draw: (x: CanvasRenderingContext2D) => void): THREE.MeshBasicMaterial { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }); }
+export function picture(w: number, h: number, draw: (x: CanvasRenderingContext2D) => void): THREE.MeshBasicMaterial { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }); }
 /** Objektiv mit Fassung, Blick nach +z */
-function lens(k: NewKit, x: number, y: number, z: number, r: number, ex: V3, parent: THREE.Object3D, label = 'Kamera'): void { k.add(turned([[r * 1.25, 0], [r * 1.25, r * 0.5], [r * 1.12, r * 0.62], [r, r * 0.5], [r * 0.9, r * 0.2], [0, r * 0.2]], 40), std('#15161a', 0.6, 0.3), x, y, z, ex, label, parent); k.add(new THREE.SphereGeometry(r * 0.86, 28, 12, 0, 6.3, 0, 1.2).rotateX(Math.PI / 2).scale(1, 1, 0.45), lensMat(), x, y, z + r * 0.12, ex, '', parent).castShadow = false; }
+export function lens(k: NewKit, x: number, y: number, z: number, r: number, ex: V3, parent: THREE.Object3D, label = 'Kamera'): void { k.add(turned([[r * 1.25, 0], [r * 1.25, r * 0.5], [r * 1.12, r * 0.62], [r, r * 0.5], [r * 0.9, r * 0.2], [0, r * 0.2]], 40), std('#15161a', 0.6, 0.3), x, y, z, ex, label, parent); k.add(new THREE.SphereGeometry(r * 0.86, 28, 12, 0, 6.3, 0, 1.2).rotateX(Math.PI / 2).scale(1, 1, 0.45), lensMat(), x, y, z + r * 0.12, ex, '', parent).castShadow = false; }
 
 /** Rückt das Innenleben beim Zerlegen aus dem Gehäuse heraus */
 const lift = (o: THREE.Object3D, z: number) => o.traverse(m => { const e = m.userData.ex as THREE.Vector3 | undefined; if (e) e.z = e.z * 1.6 + z; });

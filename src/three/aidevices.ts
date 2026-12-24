@@ -100,7 +100,7 @@ export function buildTracker({ s, sp, G, add, frame, black, det, open }: Plain):
 }
 /* ---------- Besondere Ausstattung ---------- */
 export function buildGear({ s, sp, add, frame, black, det, fall }: Omit<Plain, 'open'> & { fall: number }): void {
-  /* Diese Geräte zeichnen ihre Extras selbst */ if (['fold', 'glasses', 'console', 'drone', 'robot', 'tv'].includes(sp.cat)) return;
+  /* Diese Geräte zeichnen ihre Extras selbst */ if (['fold', 'glasses', 'console', 'drone', 'robot', 'tv', 'cam', 'reader', 'pad', 'keys', 'mouse', 'pen', 'home'].includes(sp.cat)) return;
   const has = (g: string) => !!sp.gear?.includes(g), { w, h, d, cat } = sp, tab = cat === 'phone' || cat === 'tablet', Z = -d / 2, chrome = std('#d4d7da', 1, 0.2), bz = -fall / 2, bd = d - fall;
   if (has('magnets') && tab) { const R = Math.min(w, h) * 0.3; add(new THREE.TorusGeometry(R, 0.5, 8, 110).scale(1, 1, 0.5), chrome, 0, -h * 0.06, Z - 0.15, [0, 0, -44], 'Magnetring').castShadow = false; }
   if (has('triggers')) for (const q of [-1, 1]) add(slab(Math.max(1.4, bd * 0.5), 17, 1.8, 0.7, 0.3, 4).rotateY(Math.PI / 2), std(s.color, 0.3, 0.35), w / 2 + 0.3, q * h * 0.36, bz, [10, 0, 0], q < 0 ? 'Schultertasten' : '');
