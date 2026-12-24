@@ -4,7 +4,7 @@ import { drawGlyph, stroke, wallpaper, WALLS } from '../three/screen.ts';
 import { evalExpr, fill, parse, runEvent, type Val } from '../app/script.ts';
 
 const CTL: Record<string, string> = { wifi: 'WLAN', bt: 'Bluetooth', torch: 'Licht', focus: 'Fokus', plane: 'Flugmodus', save: 'Sparmodus', home: 'Zuhause', cast: 'Übertragen' }; export const CONTROLS = CTL;
-export const WIDGETS: Record<string, string> = { clock: 'Uhr', weather: 'Wetter', battery: 'Akku', health: 'Schritte', music: 'Musik', home: 'Smart Home', cal: 'Termine', photo: 'Bild' };
+export const WIDGETS: Record<string, string> = { clock: 'Uhr', weather: 'Wetter', battery: 'Akku', health: 'Schritte', music: 'Musik', home: 'Smart Home', cal: 'Termine', photo: 'Bild', note: 'Notiz', world: 'Weltzeit', goal: 'Tagesziel' };
 /** Zeichen einer App als kleine Zeichnung. */
 export function Glyph({ g, size = 26, color = '#fff' }: { g: number; size?: number; color?: string }) { const r = useRef<HTMLCanvasElement>(null); useEffect(() => { const c = r.current!, x = c.getContext('2d')!; c.width = c.height = size * 2; drawGlyph(x, g, size, size, size * 0.86, color); }, [g, size, color]); return <canvas ref={r} aria-hidden="true" style={{ width: size, height: size, display: 'block' }} />; }
 /** Symbol einer eigenen App: Buchstabe oder „#Nummer“ für ein Zeichen. */

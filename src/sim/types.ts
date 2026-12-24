@@ -38,7 +38,8 @@ export interface ProductSpec {
 }
 export type ProductStatus = 'draft' | 'dev' | 'ready' | 'announced' | 'live' | 'retired';
 export interface Review { day: number; name: string; stars: number; text: string; market: string }
-export interface Scene { title: string; text: string; shot: string; sec: number }
+/** fx: Bild auf der Leinwand, view: was das Display zeigt, bars: Vergleichsbalken */
+export interface Scene { title: string; text: string; shot: string; sec: number; fx?: string; view?: string; bars?: { l: string; v: number; t: string }[] }
 export interface Film { scenes: Scene[]; music: string; mood: string }
 export interface Product {
   id: string; name: string; model: string; line: string; gen: number; desc: string; special: boolean; limit: number;
@@ -83,10 +84,11 @@ export interface OsDesign { face?: WatchFace; accent: string; wall: string; icon
   /** Aussehen der Symbole und der Uhr */ look?: string; size?: number; names?: boolean; clock?: string; round?: number; dock?: number;
   /** Reihenfolge, ausgeblendete und angepasste Apps */ order?: string[]; hide?: string[]; own?: Record<string, { n?: string; c?: string; g?: number; /** selbst gezeichnetes Symbol */ ink?: Ink[] }>; mem?: string;
   folders?: { id: string; n: string; a: string[] }[]; /** Öffnen von Apps */ trans?: string;
+  /** Schriftart, Statusleiste, Widgets, Leiste unten */ type?: string; bar?: { clock?: string; pct?: boolean; net?: string; off?: boolean }; wsize?: Record<string, string>; wcol?: string; wclear?: number; dockst?: string; flow?: string; /** Hintergrund weichzeichnen, abdunkeln */ blur?: number; dim?: number; shadow?: number; note?: string; helper?: string;
   lock?: { pos?: string; clock?: string; size?: number; msg?: string; news?: boolean; wall?: string; color?: string }; boot?: { kind?: string; text?: string; color?: string; tone?: string } }
 /** Strich auf dem Hintergrund, Punkte von 0 bis 1 */
 export interface Ink { c: string; w: number; p: number[] }
-export interface OperatingSystem { id: string; name: string; platform: string; design: OsDesign; versions: OsVersion[]; live: string | null; crashes: number; security: number; privacy: number }
+export interface OperatingSystem { id: string; name: string; platform: string; design: OsDesign; versions: OsVersion[]; live: string | null; crashes: number; security: number; privacy: number; /** Vorstellung der Software */ film?: Film }
 export interface AppBlock { id: string; type: string; label: string; value: string }
 export interface AppDef { id: string; name: string; icon: string; color: string; ver: number; blocks: AppBlock[]; script: string; status: 'draft' | 'dev' | 'live'; work: number; done: number; users: number; rating: number; price: number; dirty: boolean; bg?: string }
 export interface CustomResearch { id: string; name: string; branch: string; ambition: number; budget: number; work: number; done: number; day: number }
@@ -122,7 +124,7 @@ export interface GameState {
   markets: Record<string, { open: boolean; aware: number; local: boolean; fx: number; rep: number; units: number; revenue: number }>;
   shops: Shop[]; comps: Competitor[]; econ: { idx: number; phase: string; until: number; growth: number }; trends: Partial<Scores>;
   events: GameEvent[]; campaigns: Campaign[]; rep: number; shares: Partial<Record<Cat, { me: number; by: Record<string, number>; units: number }>>; shareHist: number[];
-  os: OperatingSystem[]; services: Record<string, number>; serviceDev: { id: string; work: number; done: number } | null; apps: AppDef[]; thirdApps: number;
+  /** Selbst gespeicherte Stile für Betriebssysteme */ styles?: { id: string; name: string; d: Partial<OsDesign> }[]; os: OperatingSystem[]; services: Record<string, number>; serviceDev: { id: string; work: number; done: number } | null; apps: AppDef[]; thirdApps: number;
   tickets: Ticket[]; backlog: number; ticketStats: { solved: number; wait: number; sat: number }; policy: { warranty: number; goodwill: number }; spares: number;
   people: Person[]; store: StoreState; bundles: Bundle[]; myOrders: ShopOrder[]; wish: string[];
   auto: Record<string, AutoMode>; notes: Note[]; keynotes: { day: number; productId: string; score: number }[]; feedback: Record<string, Partial<Scores>>;
