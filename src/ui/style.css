@@ -103,3 +103,5 @@ label.f b.num{white-space:nowrap}
 .trio{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}.trio .card{display:grid;gap:8px;align-content:start;cursor:default}.trio dl{margin:0;display:grid;gap:3px}.trio dl div{display:flex;justify-content:space-between;gap:10px}.trio dd{margin:0;text-align:right}
 
 .facebtn{display:grid;gap:8px;padding:10px 6px;border:1px solid var(--line);border-radius:14px;background:none;color:inherit;font:inherit;cursor:pointer}.facebtn[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px;font-weight:600}
+.shoot{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;display:grid;place-items:center;container-type:size}.shoot .frame{position:relative;max-height:100%;box-shadow:0 0 0 200vmax #000a}.shoot i,.tone{position:absolute;inset:0;pointer-events:none}
+.store3:has(.shotbar) .hud,.store3:has(.shotbar) .dot{display:none}.shotbar.min{bottom:auto!important;height:auto!important}

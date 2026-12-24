@@ -77,7 +77,8 @@
 - Drei Entwürfe zur Auswahl (`src/app/propose.ts`): von Claude oder mit dem Fachwissen des Studios, in einer Kopie gebaut, erst die Auswahl ändert das Studio
 - Uhr und Gesundheit (`src/three/faces.ts`, `src/ui/HealthApp.tsx`): acht Zifferblätter mit eigenen Farben und Anzeigen, Gesundheits-App mit Tagesringen, Schlafphasen, Training und Sensorwerten (Beispielwerte)
 - Verpackung (`src/sim/pack.ts`, `src/three/pack3d.ts`, `src/ui/pages/pack.tsx`): Deckelbox, Klappbox und Schuber mit Einlage in Geräteform, Aufdruck, Zubehör und Auspacken als Animation
-- 119 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
+- Store (`src/sim/storefit.ts`, `src/three/decor.ts`, `src/ui/pages/storeextras.tsx`): Schaufenster, Vorführtisch, eigene Möbel mit Form, Maßen und Material, Tageszeiten, Dekoration (Weihnachten, Sommer, Neon) und Fotomodus
+- 125 automatische Tests: Reproduzierbarkeit, Produktweg vom Entwurf bis zum Verkauf, Preiswirkung, Abgleich von Hauptbuch und Kontostand, Migration, Skriptsprache, Server, vier Jahre Dauerlauf.
 - Browsertests in Chromium: alle Seiten am Desktop, zwölf Ansichten im Handyformat, vollständiger Spielablauf mit Konto, Export und Import.
 - Der Browsertest lief mit Software-Rendering. **Bildraten auf echten Grafikkarten, Handys und Tablets sind nicht gemessen**, ebenso andere Browser.
 

@@ -92,9 +92,10 @@ export interface Person {
   owned: { p: string; day: number; sat: number }[]; visits: number; look: number; age: number; mood: number;
 }
 export interface Visit { id: number; hour: number; person: number; name: string; look: number; look2: number; path: string[]; decision: 'kauf' | 'beratung' | 'nein' | 'warteliste'; productId: string | null; reason: string; pending: boolean; budget: number; wants: Dim }
-export interface Furniture { id: string; type: string; x: number; z: number; rot: number; floor: number; products: (string | null)[] }
+export interface FurnOwn { shape?: string; w?: number; d?: number; h?: number; n?: number; mat?: string; color?: string; glow?: boolean }
+export interface Furniture { /** eigene Form, Maße und Material */ own?: FurnOwn; id: string; type: string; x: number; z: number; rot: number; floor: number; products: (string | null)[] }
 export interface StoreState {
-  name: string; floors: number; size: number; furniture: Furniture[]; mats: { floor: string; wall: string; accent: string }; light: string;
+  name: string; floors: number; size: number; furniture: Furniture[]; mats: { floor: string; wall: string; accent: string }; light: string; /** Tageszeit draußen, Dekoration und Text am Schaufenster */ time?: string; deco?: string; slogan?: string;
   open: [number, number]; staff: number; visitsToday: number; buysToday: number; visits: Visit[]; hist: { v: number; b: number; r: number }[]; seq: number; revToday: number;
 }
 export interface GameEvent { id: string; key: string; title: string; text: string; from: number; to: number; demand?: number; cat?: Cat; kind?: Kind; kindPrice?: number; market?: string; ship?: number; dim?: Dim }

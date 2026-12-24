@@ -1,0 +1,13 @@
+import { describe, expect, it } from 'vitest';
+import { newGame } from '../src/sim/newgame.ts';
+import { fits, foot, run } from '../src/sim/actions.ts';
+import { DECOS, TIMES, timeNow } from '../src/sim/storefit.ts';
+const make = () => { const s = newGame({ company: 'T', founder: 'T', color: '#c8371e', difficulty: 'normal', seed: 7 }); run(s, 'setMoney', [0]); s.store.furniture = []; return s; };
+describe('Store einrichten', () => {
+  it('eigene Möbel: Maße zählen für Platz und Drehung, Unsinn wird begrenzt', () => { const s = make(), id = run(s, 'placeFurniture', ['custom', 0, 0, 0, 0]).id!, f = s.store.furniture.find(x => x.id === id)!; expect(f.products).toHaveLength(2); expect(run(s, 'styleFurniture', [id, { w: 4, d: 1, h: 99, n: 6, shape: 'xx', mat: 'gold' }]).ok).toBe(true); expect(foot(f)).toEqual([4, 1]); expect(foot({ ...f, rot: 90 })).toEqual([1, 4]); expect(f.own).toMatchObject({ h: 2.4, n: 6, shape: 'table', mat: 'oak' }); expect(f.products).toHaveLength(6); });
+  it('passt die neue Größe nicht, bleibt das Möbel wie es war', () => { const s = make(), id = run(s, 'placeFurniture', ['custom', -7.9, 0, 0, 0]).id!, f = s.store.furniture.find(x => x.id === id)!, was = JSON.stringify(f); expect(run(s, 'styleFurniture', [id, { w: 5 }]).ok).toBe(false); expect(JSON.stringify(f)).toBe(was); });
+  it('weniger Plätze behalten die ersten Geräte', () => { const s = make(), id = run(s, 'placeFurniture', ['custom', 0, 0, 0, 0]).id!, f = s.store.furniture.find(x => x.id === id)!; f.products = ['a', 'b']; run(s, 'styleFurniture', [id, { n: 1 }]); expect(f.products).toEqual(['a']); });
+  it('Material ändert andere Möbel, aber nicht ihre Maße', () => { const s = make(), id = run(s, 'placeFurniture', ['table', 0, 0, 0, 0]).id!, f = s.store.furniture.find(x => x.id === id)!, a = foot(f); run(s, 'styleFurniture', [id, { mat: 'walnut', w: 5, n: 8 }]); expect(f.own).toEqual({ mat: 'walnut', color: '#c8371e' }); expect(foot(f)).toEqual(a); expect(f.products).toHaveLength(4); });
+  it('Stimmung: nur bekannte Werte, die echte Uhrzeit wird übersetzt', () => { const s = make(); run(s, 'setStore', [{ time: 'dusk', deco: 'xmas', slogan: 'Neu' }]); run(s, 'setStore', [{ time: 'x', deco: 'y' }]); expect(s.store).toMatchObject({ time: 'dusk', deco: 'xmas', slogan: 'Neu' }); for (let h = 0; h < 24; h++) expect(TIMES[timeNow('real', h)]).toBeTruthy(); expect(timeNow(undefined, 3)).toBe('auto'); expect(Object.keys(DECOS)).toContain('neon'); });
+  it('Schaufenster passt an die Glasfront, aber nicht vor die Tür', () => { const s = make(); const f = (x: number) => ({ id: '', type: 'window', x, z: 6.4, rot: 0, floor: 0, products: [] }); expect(fits(s, f(4))).toBeNull(); expect(fits(s, f(1))).toMatch(/Eingang/); });
+});
