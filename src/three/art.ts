@@ -1,5 +1,8 @@
 import * as THREE from 'three';
-import type { Stroke } from '../sim/types.ts';
+import type { Ink, Mark, ProductSpec, Stroke } from '../sim/types.ts';
+import { FADES, GRAIN, MARK_FONTS, PAT_IDS } from '../sim/skins.ts';
+import { SKIN_COLOR, SKIN_HEAD, SKIN_NORMAL } from './skin.ts';
+import { stroke } from './screen.ts';
 
 /** Zeichenfläche eines Geräts: links die Vorderseite, rechts die Rückseite. Die Farbe wird im Shader auf alle Gehäuseteile projiziert. */
 export interface ArtBox { x: number; y: number; s: number }
@@ -16,16 +19,30 @@ export function paintStroke(x: CanvasRenderingContext2D, k: Stroke, from = 0): v
   else for (let i = Math.max(0, from - 3); i < p.length; i += 3) { const j = Math.max(0, i - 3); if (i === 0 || i >= 3) dot(x, k, X(j), Y(j), X(i), Y(i), p[i + 2]!, S); }
   x.restore();
 }
+/** Schreibt eine Gravur in eine der beiden Hälften der Zeichenfläche. Hinten wird gespiegelt, weil man von der anderen Seite schaut. */
+function putMark(x: CanvasRenderingContext2D, k: Mark, ink: Ink[], c: string): void {
+  const S = x.canvas.height, z = k.s * S; x.save(); x.beginPath(); x.rect(k.b * S, 0, S, S); x.clip(); x.translate((k.x + 0.5) * S + k.b * S, (0.5 - k.y) * S); if (k.b) x.scale(-1, 1); x.rotate(k.r * Math.PI / 180); x.fillStyle = c;
+  if (k.k === 'logo') { x.translate(-z / 2, -z / 2); x.beginPath(); for (const q of ink) stroke(x, c, q.w * z, q.p, z, z); }
+  else { x.font = (MARK_FONTS[k.f] ?? MARK_FONTS.bold!).f.replace('1px', `${z}px`); x.textAlign = 'center'; x.textBaseline = 'middle'; k.t.split('\n').slice(0, 4).forEach((l, i, a) => x.fillText(l, 0, (i - (a.length - 1) / 2) * z * 1.15)); }
+  x.restore();
+}
+const blank = (() => { let t: THREE.DataTexture | null = null; return () => { if (!t) { t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; t.userData.keep = true; } return t; }; })();
 export class Art {
-  box: ArtBox; side: boolean; c = document.createElement('canvas'); x: CanvasRenderingContext2D; tex: THREE.CanvasTexture; u: { uArtM: { value: THREE.Matrix4 }; uArt: { value: THREE.Texture }; uBox: { value: THREE.Vector3 }; uAx: { value: number } };
-  constructor(box: ArtBox, side: boolean, px: number) { this.box = box; this.side = side; this.c.width = px * 2; this.c.height = px; this.x = this.c.getContext('2d')!; this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8; this.u = { uArtM: { value: new THREE.Matrix4() }, uArt: { value: this.tex }, uBox: { value: new THREE.Vector3(box.x, box.y, box.s) }, uAx: { value: side ? 1 : 0 } }; }
-  paint(l: Stroke[]): void { this.x.clearRect(0, 0, this.c.width, this.c.height); for (const k of l) paintStroke(this.x, k); this.tex.needsUpdate = true; }
-  /** Ergänzt ein Gehäusematerial um die Zeichnung. */
-  apply(m: THREE.MeshStandardMaterial): void {
-    m.userData.paint = true; m.customProgramCacheKey = () => 'art'; m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, this.u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uArtM; varying vec3 vArtP; varying vec3 vArtN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvArtP=(uArtM*modelMatrix*vec4(position,1.)).xyz; vArtN=mat3(uArtM)*(mat3(modelMatrix)*normal);');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uArt; uniform vec3 uBox; uniform float uAx; varying vec3 vArtP; varying vec3 vArtN; float artA=0.;').replace('#include <color_fragment>', `#include <color_fragment>
-        { vec3 p=uAx>.5?vec3(vArtP.z,vArtP.y,vArtP.x):vArtP, n=normalize(uAx>.5?vec3(vArtN.z,vArtN.y,vArtN.x):vArtN); vec2 q=(p.xy-uBox.xy)/uBox.z+.5; if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ vec4 a=texture2D(uArt,vec2(q.x*.5+(n.z<0.?.5:0.),q.y)); artA=a.a*smoothstep(.12,.4,abs(n.z)); diffuseColor.rgb=mix(diffuseColor.rgb,a.rgb,artA); } }`).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-artA*.85;'); };
+  box: ArtBox; side: boolean; c = document.createElement('canvas'); x: CanvasRenderingContext2D; tex: THREE.CanvasTexture; cut: THREE.CanvasTexture | null = null; marks: Mark[]; ink: Ink[]; u: Record<string, { value: unknown }> & { uArtM: { value: THREE.Matrix4 } };
+  constructor(box: ArtBox, side: boolean, px: number, marks: Mark[] = [], ink: Ink[] = []) {
+    this.box = box; this.side = side; this.marks = marks; this.ink = ink; this.c.width = px * 2; this.c.height = px; this.x = this.c.getContext('2d')!; this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8;
+    if (marks.length) { const c = document.createElement('canvas'); c.width = px * 2; c.height = px; const x = c.getContext('2d')!; x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'lighter'; for (const k of marks) if (k.m !== 'print') putMark(x, k, ink, k.m === 'cut' ? '#f00' : k.m === 'metal' ? '#0f0' : '#00f'); this.cut = new THREE.CanvasTexture(c); this.cut.anisotropy = 8; }
+    this.u = { uArtM: { value: new THREE.Matrix4() }, uArt: { value: this.tex }, uCut: { value: this.cut ?? blank() }, uBox: { value: new THREE.Vector3(box.x, box.y, box.s) }, uAx: { value: side ? 1 : 0 } };
+  }
+  paint(l: Stroke[]): void { this.x.clearRect(0, 0, this.c.width, this.c.height); for (const k of this.marks) if (k.m === 'print' || k.m === 'glow') putMark(this.x, k, this.ink, k.c); for (const k of l) paintStroke(this.x, k); this.tex.needsUpdate = true; }
+  dispose(): void { this.tex.dispose(); this.cut?.dispose(); }
+  /** Ergänzt ein Gehäusematerial um Zeichnung, Maserung, Muster, Verlauf und Gravur. back: gehört zur Rückseite */
+  apply(m: THREE.MeshStandardMaterial, id = '', sp?: ProductSpec, back = false): void {
+    const mat = GRAIN[id] ?? 0, k = sp?.skin, pat = k && (k.on === 'all' || back) ? PAT_IDS.indexOf(k.pat) + 1 : 0, f = sp?.fade && (sp.fade.on === 'all' || back) ? sp.fade : null, dir = f ? Math.max(0, FADES.findIndex(q => q[0] === f.dir)) : -1, col = (i: number) => new THREE.Color(f?.c[i] ?? '#fff');
+    const defs = `#define SK_MAT ${mat}\n#define SK_PAT ${pat}\n${dir >= 0 ? `#define SK_FADE ${dir}\n` : ''}${this.cut ? '#define SK_CUT\n' : ''}`, own = { uPat: { value: new THREE.Vector4(Math.max(0.4, k?.size ?? 1), k?.depth ?? 0, pat ? 1 : 0, 0) }, uF0: { value: col(0) }, uF1: { value: col(1) }, uF2: { value: col(2) }, uFb: { value: new THREE.Vector4(this.box.x, this.box.y, this.side ? this.box.s : sp?.w ?? this.box.s, this.side ? this.box.s : sp?.h ?? this.box.s) } };
+    if (mat) { m.bumpMap = null; m.map = null; m.roughnessMap = null; } m.userData.paint = true; m.customProgramCacheKey = () => 'art' + defs; m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, this.u, own); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uArtM; varying vec3 vArtP; varying vec3 vArtN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvArtP=(uArtM*modelMatrix*vec4(position,1.)).xyz; vArtN=mat3(uArtM)*(mat3(modelMatrix)*normal);');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${defs}${SKIN_HEAD}`).replace('#include <color_fragment>', `#include <color_fragment>\n${SKIN_COLOR}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${SKIN_NORMAL}`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.8,skCut.r*.6),.16,skCut.g);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-artA*.85; metalnessFactor=mix(metalnessFactor,1.,skCut.g);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=skGlow;'); };
   }
   /** Rechnet einen Treffer (Millimeter im Gerät) in Zeichenkoordinaten um. */
   at(p: THREE.Vector3, n: THREE.Vector3): { x: number; y: number; s: 0 | 1 } | null { const [a, c] = this.side ? [p.z, n.x] : [p.x, n.z]; if (Math.abs(c) < 0.14) return null; const x = (a - this.box.x) / this.box.s, y = (p.y - this.box.y) / this.box.s; return Math.abs(x) > 0.5 || Math.abs(y) > 0.5 ? null : { x, y, s: c < 0 ? 1 : 0 }; }

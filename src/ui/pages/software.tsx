@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { AppBlock, AppDef, Ink, OperatingSystem, OsDesign, OsVersion } from '../../sim/types.ts';
 import { CATS, CAT_KEYS, FEATURE, FEATURES, PLATFORMS, SERVICES, TECH } from '../../sim/catalog.ts';
 import { deptOut, fmtDate, isFree, money, num } from '../../sim/core.ts';
@@ -6,7 +6,8 @@ import { parse } from '../../app/script.ts';
 import { app, useGame } from '../../app/store.ts';
 import { AppMark, AppRunner, CONTROLS, Glyph, WallTile, WIDGETS } from '../OsPreview.tsx';
 import { BOOTS, GESTURES, Mark, OS_CMDS, OsPreview, playTone, TONES, TRANS, type OsCmd } from '../OsLive.tsx';
-import { CLOCKS, GLYPHS, homeApps, stroke, STYLES, WALLS, type AppIcon } from '../../three/screen.ts';
+import { CLOCKS, GLYPHS, homeApps, STYLES, WALLS, type AppIcon } from '../../three/screen.ts';
+import { IconDraw } from '../IconDraw.tsx';
 import { MEM, memText, osRam } from '../../sim/engineering.ts';
 import { Viewer } from '../../three/Viewer.tsx';
 import { Btn, Check, Confirm, Empty, HBar, Meter, Modal, Page, Panel, Range, Select, Stat, Table, Tabs, Tag, Text, act } from '../kit.tsx';
@@ -59,12 +60,6 @@ function IntoFolder({ a, d, set }: { a: AppIcon; d: OsDesign; set: (x: Partial<O
 function FolderPanel({ a, d, set, apps, close }: { a: AppIcon; d: OsDesign; set: (x: Partial<OsDesign>) => void; apps: AppIcon[]; close: () => void }) {
   const l = d.folders ?? [], f = l.find(x => x.id === a.id), put = (x: Partial<{ n: string; a: string[] }>) => set({ folders: l.map(y => y.id === a.id ? { ...y, ...x } : y) }), other = new Set(l.filter(x => x.id !== a.id).flatMap(x => x.a)); if (!f) return null;
   return <Panel title={a.name}><div class="stack"><Text label="Name des Ordners" v={f.n} on={n => put({ n })} max={16} /><p class="dim small">Tippe Apps an, um sie hineinzulegen oder herauszunehmen. Es passen neun hinein.</p><div class="pick"><div role="group" aria-label="Apps im Ordner">{apps.filter(x => !x.kids && !other.has(x.id)).map(x => <button key={x.id} type="button" aria-pressed={f.a.includes(x.id)} disabled={f.a.length >= 9 && !f.a.includes(x.id)} onClick={() => put({ a: f.a.includes(x.id) ? f.a.filter(y => y !== x.id) : [...f.a, x.id] })}>{x.name}</button>)}</div></div><div class="row"><Btn s onClick={() => { set({ folders: l.filter(x => x.id !== a.id) }); close(); }}>Ordner auflösen</Btn><Btn s onClick={close}>Fertig</Btn></div></div></Panel>;
-}
-/** Eigenes Symbol mit Stift, Finger oder Maus zeichnen */
-function IconDraw({ color, ink, on }: { color: string; ink: Ink[]; on: (k: Ink[]) => void }) {
-  const r = useRef<HTMLCanvasElement>(null), line = useRef<number[] | null>(null), [c, setC] = useState('#ffffff'), [w, setW] = useState(0.09), at = (e: PointerEvent) => { const b = r.current!.getBoundingClientRect(); return [+((e.clientX - b.left) / b.width).toFixed(3), +((e.clientY - b.top) / b.height).toFixed(3)] as const; };
-  useEffect(() => { const e = r.current!; e.width = e.height = 360; const x = e.getContext('2d')!; for (const k of ink) stroke(x, k.c, k.w * 360, k.p, 360, 360); }, [ink]);
-  return <div class="pick"><span>Symbol selbst zeichnen</span><div class="row" style={{ alignItems: 'flex-start', gap: 14 }}><canvas ref={r} aria-label="Zeichenfläche für das Symbol" style={{ width: 180, height: 180, borderRadius: 46, background: color, touchAction: 'none', cursor: 'crosshair' }} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); line.current = [...at(e)]; }} onPointerMove={e => { const p = line.current; if (!p) return; const q = at(e); if (Math.hypot(q[0] - p.at(-2)!, q[1] - p.at(-1)!) < 0.008) return; stroke(r.current!.getContext('2d')!, c, w * 360, [p.at(-2)!, p.at(-1)!, ...q], 360, 360); p.push(...q); }} onPointerUp={() => { if (line.current) on([...ink, { c, w, p: line.current }]); line.current = null; }} onPointerCancel={() => { line.current = null; }} /><div class="stack" style={{ flex: 1, minWidth: 150 }}><label class="f"><span>Stiftfarbe</span><input type="color" value={c} onInput={e => setC(e.currentTarget.value)} /></label><Range label="Stiftbreite" v={w} on={setW} min={0.02} max={0.3} step={0.01} fmt={v => Math.round(v * 100) + ' %'} /><div class="row"><Btn s disabled={!ink.length} onClick={() => on(ink.slice(0, -1))}>Rückgängig</Btn><Btn s disabled={!ink.length} onClick={() => on([])}>Leeren</Btn></div></div></div></div>;
 }
 const Glyphs = ({ v, on, color }: { v: number; on: (g: number) => void; color: string }) => <div class="glyphs" role="group" aria-label="Zeichen">{Array.from({ length: GLYPHS }, (_, i) => <button key={i} type="button" aria-label={`Zeichen ${i + 1}`} aria-pressed={v === i} style={{ background: v === i ? color : '#6b665e' }} onClick={() => on(i)}><Glyph g={i} size={22} /></button>)}</div>;
 function Snap({ id }: { id: string }) { const [n, setN] = useState(''); return <div class="stack"><Text label="Was ist neu?" v={n} on={setN} max={160} ph="Zum Beispiel: neuer Hintergrund" /><Btn p onClick={() => { if (act('osSnapshot', id, n).ok) setN(''); }}>Stand als Version sichern</Btn><p class="dim small">Aussehen und Funktionen werden gespeichert. Du kannst jederzeit dorthin zurück.</p></div>; }

@@ -17,6 +17,8 @@ export interface ComponentDesign {
 }
 /** Ein Strich auf dem Gerät. p: x, y, Druck im Wechsel, bezogen auf die längste Seite. */
 export interface Stroke { t: 'pen' | 'marker' | 'spray' | 'erase'; c: string; w: number; s: 0 | 1; p: number[] }
+/** Gravur, Logo oder Schrift auf dem Gehäuse. x, y, s als Anteil der Zeichenfläche, b = 1 ist die Rückseite */
+export interface Mark { id: string; k: 'text' | 'logo'; t: string; f: string; x: number; y: number; s: number; r: number; b: 0 | 1; m: 'cut' | 'metal' | 'print' | 'glow'; c: string }
 /** Chip-Grundriss in Millimetern. Leitungen sind Punktlisten x, y. */
 export interface ChipBlock { t: string; x: number; y: number; w: number; h: number; /** Selbst gewählte Zahl der Kerne oder TOPS */ n?: number }
 export interface ChipPlan { w: number; h: number; blocks: ChipBlock[]; wires: number[][] }
@@ -25,7 +27,7 @@ export interface ProductSpec {
   cat: Cat; tier: string; parts: Partial<Record<Kind, string>>;
   diag: number; ratio: number; wh: number; ram: number; stor: number; storOptions: number[];
   w: number; h: number; d: number; corner: number; edge: number; /** Innendurchmesser eines Rings in mm */ finger?: number; /** Gewicht gegenüber der normalen Bauweise, 1 ist normal */ heft?: number;
-  frame: string; back: string; colors: string[];
+  frame: string; back: string; colors: string[]; /** Eigene Farben einzelner Teile */ tint?: { frame?: string; back?: string; cam?: string; btn?: string }; /** Fühlbares Muster */ skin?: { pat: string; size: number; depth: number; on: 'back' | 'all' }; fade?: { c: [string, string, string]; dir: string; on: 'back' | 'all' }; marks?: Mark[]; /** false: Standard-Logo ausblenden */ emblem?: boolean;
   cam: { x: number; y: number; style: string; /** Größe der Objektive, Abstand, Hauptobjektiv, jeweils als Faktor */ s?: number; gap?: number; big?: number; flash?: boolean }; notch: string; /** Frontkamera: Anzahl, seitliche Lage (-1 bis 1), Breite, Höhe und Abstand zum oberen Displayrand in mm */ front?: { n?: number; x?: number; w?: number; h?: number; y?: number }; portSide: string;
   layout: Partial<Record<Kind, XY>>; build: number; ip: number; osId: string; strap?: string; /** Bauform innerhalb einer Geräteart, zum Beispiel rund oder eckig */ form?: string; /** Öffnungswinkel eines Falt-Handys in Grad, 180 ist ganz offen */ angle?: number; /** Sichtbare Kühlung auf der Rückseite */ vent?: boolean; /** Einschübe eines Servers, null ist frei */ bays?: (Bay | null)[]; holo?: Holo; /** Standfuß eines Displays und Abstand zum Tisch in mm */ stand?: 'foot' | 'arm' | 'wall'; lift?: number; /** Front, Tragegriffe und Rollen eines Profi-Computers */ grill?: 'dots' | 'slats' | 'glass'; grips?: boolean; wheels?: boolean; /** Display läuft über alle Kanten, fall: wie weit es an der Seite hinunterreicht */ wrap?: 'waterfall'; fall?: number; /** Besondere Ausstattung */ gear?: string[]; /** Zusätzliche gleiche Bauteile, zum Beispiel ein zweiter Akku */ more?: Partial<Record<Kind, number>>; /** Zusätzlicher Chip neben dem Hauptchip */ chip2?: string; art?: Stroke[]; /** Selbst gezeichneter Umriss, x und y im Wechsel von -0,5 bis 0,5 */ outline?: number[]; /** Eckenform und Kantenform; ohne Angabe weich gerundet */ cstyle?: 'round' | 'soft' | 'chamfer' | 'sharp'; estyle?: 'round' | 'chamfer' | 'flat'; /** Kantenmaß in mm */ bevel?: number; /** Eckenmaße einzeln: oben links, oben rechts, unten rechts, unten links */ corners?: number[]; /** Kamerahöhe in mm */ bump?: number;
 }
@@ -98,7 +100,7 @@ export type AutoMode = 'off' | 'suggest' | 'auto';
 
 export interface GameState {
   v: number; id: string; company: string; founder: string; logo: string; color: string; seed: number; rng: number;
-  /** Geld: 0 aus, 1 nur einnehmen, 2 einnehmen und ausgeben. Fehlt der Wert, gilt 2. */ money?: 0 | 1 | 2; /** Größen ohne realistische Grenzen */ wild?: boolean; earned?: number;
+  /** Geld: 0 aus, 1 nur einnehmen, 2 einnehmen und ausgeben. Fehlt der Wert, gilt 2. */ money?: 0 | 1 | 2; /** Größen ohne realistische Grenzen */ wild?: boolean; /** Selbst gezeichnetes Firmenlogo */ mark?: Ink[]; earned?: number;
   hour: number; speed: number; paused: boolean; difficulty: string; nextId: number;
   cash: number; assets: number; invValue: number; ledger: Record<string, number>; months: MonthRow[]; cashDays: number[]; revDays: number[];
   loans: Loan[]; equity: number; taxLoss: number; quarterProfit: number; overdraftDays: number; bankrupt: boolean;

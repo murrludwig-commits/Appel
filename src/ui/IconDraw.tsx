@@ -1,0 +1,11 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { Ink } from '../sim/types.ts';
+import { stroke } from '../three/screen.ts';
+import { Btn, Range } from './kit.tsx';
+
+/** Eigenes Symbol mit Stift, Finger oder Maus zeichnen */
+export function IconDraw({ color, ink, on, label = 'Symbol selbst zeichnen', mono }: { color: string; ink: Ink[]; on: (k: Ink[]) => void; label?: string; /** ohne Farbwahl */ mono?: boolean }) {
+  const r = useRef<HTMLCanvasElement>(null), line = useRef<number[] | null>(null), [c, setC] = useState('#ffffff'), [w, setW] = useState(0.09), at = (e: PointerEvent) => { const b = r.current!.getBoundingClientRect(); return [+((e.clientX - b.left) / b.width).toFixed(3), +((e.clientY - b.top) / b.height).toFixed(3)] as const; };
+  useEffect(() => { const e = r.current!; e.width = e.height = 360; const x = e.getContext('2d')!; for (const k of ink) stroke(x, k.c, k.w * 360, k.p, 360, 360); }, [ink]);
+  return <div class="pick"><span>{label}</span><div class="row" style={{ alignItems: 'flex-start', gap: 14 }}><canvas ref={r} aria-label="Zeichenfläche für das Symbol" style={{ width: 180, height: 180, borderRadius: 46, background: color, touchAction: 'none', cursor: 'crosshair' }} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); line.current = [...at(e)]; }} onPointerMove={e => { const p = line.current; if (!p) return; const q = at(e); if (Math.hypot(q[0] - p.at(-2)!, q[1] - p.at(-1)!) < 0.008) return; stroke(r.current!.getContext('2d')!, c, w * 360, [p.at(-2)!, p.at(-1)!, ...q], 360, 360); p.push(...q); }} onPointerUp={() => { if (line.current) on([...ink, { c, w, p: line.current }]); line.current = null; }} onPointerCancel={() => { line.current = null; }} /><div class="stack" style={{ flex: 1, minWidth: 150 }}>{!mono && <label class="f"><span>Stiftfarbe</span><input type="color" value={c} onInput={e => setC(e.currentTarget.value)} /></label>}<Range label="Stiftbreite" v={w} on={setW} min={0.02} max={0.3} step={0.01} fmt={v => Math.round(v * 100) + ' %'} /><div class="row"><Btn s disabled={!ink.length} onClick={() => on(ink.slice(0, -1))}>Rückgängig</Btn><Btn s disabled={!ink.length} onClick={() => on([])}>Leeren</Btn></div></div></div></div>;
+}

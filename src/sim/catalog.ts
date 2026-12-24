@@ -236,7 +236,16 @@ export const MATERIALS: Record<string, { name: string; cost: number; design: num
   glass: { name: 'Mattglas', cost: 7, design: 16, strength: 0.85, density: 2.5, metal: 0.1, rough: 0.28 },
   titanium: { name: 'Titan', cost: 24, design: 24, strength: 1.3, density: 4.5, metal: 1, rough: 0.38, tech: 'titanium' },
   ceramic: { name: 'Keramik', cost: 28, design: 27, strength: 1.2, density: 5.6, metal: 0.05, rough: 0.12, tech: 'ceramic' },
-  carbon: { name: 'Kohlefaser', cost: 32, design: 22, strength: 1.35, density: 1.6, metal: 0.25, rough: 0.4, tech: 'ceramic' },
+  carbon: { name: 'Kohlefaser', cost: 32, design: 22, strength: 1.35, density: 1.6, metal: 0.25, rough: 0.4, tech: 'ceramic', color: '#2b2d31' },
+  walnut: { name: 'Nussbaum', cost: 14, design: 21, strength: 0.85, density: 0.7, metal: 0, rough: 0.55, color: '#6b4329' },
+  oak: { name: 'Eiche', cost: 12, design: 19, strength: 0.9, density: 0.75, metal: 0, rough: 0.6, color: '#c49a66' },
+  leather: { name: 'Leder', cost: 13, design: 20, strength: 0.75, density: 0.95, metal: 0, rough: 0.62, color: '#8a4f2c' },
+  marble: { name: 'Marmor', cost: 22, design: 25, strength: 0.8, density: 2.7, metal: 0, rough: 0.16, color: '#efece6' },
+  slate: { name: 'Schiefer', cost: 11, design: 18, strength: 0.8, density: 2.75, metal: 0, rough: 0.85, color: '#4a4f55' },
+  concrete: { name: 'Feinbeton', cost: 6, design: 15, strength: 0.85, density: 2.3, metal: 0, rough: 0.92, color: '#a9a6a0' },
+  cork: { name: 'Kork', cost: 5, design: 13, strength: 0.6, density: 0.25, metal: 0, rough: 0.9, color: '#b98a58' },
+  gold: { name: 'Vergoldetes Metall', cost: 60, design: 24, strength: 1.05, density: 9, metal: 1, rough: 0.16, color: '#d9a94a' },
+  copper: { name: 'Kupfer', cost: 9, design: 18, strength: 0.95, density: 8.9, metal: 1, rough: 0.24, color: '#c4764a' },
   fabric: { name: 'Technisches Gewebe', cost: 3, design: 9, strength: 0.8, density: 1, metal: 0, rough: 0.95 },
 };
 export const COLORS: Record<string, string> = { Graphit: '#33363a', Silber: '#d5d8da', Mitternacht: '#1c2736', Porzellan: '#efece6', Kupfer: '#b4694a', Moosgrün: '#4f6350', Gletscher: '#a9c3cf', Bordeaux: '#6d2233', Sand: '#c9b79a', Lavendel: '#a79fc2', Signalrot: '#c43a2b', Honig: '#d4a13c' };
